@@ -1,0 +1,3260 @@
+<!DOCTYPE html>
+<html lang="bg" data-theme="dark">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Училище — Ученически дневник</title>
+<style>
+  :root,[data-theme="dark"]{
+    --green:#07c160;--green-dark:#06ad56;--green-soft:rgba(7,193,96,.15);
+    --bg:#141414;--bg-soft:#1b1b1b;--card:#1e1e1e;--card-2:#242424;
+    --sidebar-bg:#0f0f0f;--sidebar-hover:#1c1c1c;
+    --sidebar-text:#9a9a9a;--sidebar-text-active:#fff;--sidebar-active:rgba(7,193,96,.16);
+    --text:#e9e9e9;--text-soft:#b9b9b9;--muted:#7d7d7d;
+    --line:#2a2a2a;--line-soft:#232323;
+    --shadow:0 1px 2px rgba(0,0,0,.45);--radius:12px;
+    --chip-bg:#242424;--chip-text:#b0b0b0;
+  }
+  [data-theme="light"]{
+    --bg:#ededed;--bg-soft:#f5f5f5;--card:#ffffff;--card-2:#f6f6f6;
+    --sidebar-bg:#f7f7f8;--sidebar-hover:#ececec;
+    --sidebar-text:#5b5b5b;--sidebar-text-active:#111;--sidebar-active:rgba(7,193,96,.14);
+    --text:#191919;--text-soft:#333;--muted:#8a8a8a;
+    --line:#ececec;--line-soft:#f2f2f2;
+    --shadow:0 1px 2px rgba(0,0,0,.06);
+    --chip-bg:#ffffff;--chip-text:#555;
+  }
+  *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;}
+  html{height:100%;touch-action:manipulation;}
+  body{
+    height:100%;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,"PingFang SC","Microsoft YaHei",sans-serif;
+    background:var(--bg);color:var(--text);font-size:14px;line-height:1.4;
+    -webkit-font-smoothing:antialiased;overflow:hidden;
+    transition:background .25s ease,color .25s ease;
+  }
+  button{font:inherit;color:inherit;}
+  :focus{outline:none;}
+  :focus-visible{outline:2px solid var(--green);outline-offset:2px;}
+  ::-webkit-scrollbar{width:8px;height:8px;}
+  ::-webkit-scrollbar-thumb{background:#4a4a4a;border-radius:8px;}
+  [data-theme="light"] ::-webkit-scrollbar-thumb{background:#cfcfcf;}
+  ::-webkit-scrollbar-track{background:transparent;}
+
+  /* Rounded scrollbar thumb — becomes visible only while the area is being
+     scrolled. Do NOT set `scrollbar-color` on these elements: in Chromium it
+     switches to native scrollbar rendering, which discards ::-webkit-scrollbar
+     and the thumb loses its rounded ends. */
+  .content::-webkit-scrollbar-thumb,
+  .day-body::-webkit-scrollbar-thumb,
+  .chat-messages::-webkit-scrollbar-thumb{background:#4a4a4a;border-radius:8px;}
+  [data-theme="light"] .content::-webkit-scrollbar-thumb,
+  [data-theme="light"] .day-body::-webkit-scrollbar-thumb,
+  [data-theme="light"] .chat-messages::-webkit-scrollbar-thumb{background:#cfcfcf;}
+  .content.scrolling::-webkit-scrollbar-thumb,
+  .day-body.scrolling::-webkit-scrollbar-thumb,
+  .chat-messages.scrolling::-webkit-scrollbar-thumb{background:#4a4a4a;border-radius:8px;}
+  [data-theme="light"] .content.scrolling::-webkit-scrollbar-thumb,
+  [data-theme="light"] .day-body.scrolling::-webkit-scrollbar-thumb,
+  [data-theme="light"] .chat-messages.scrolling::-webkit-scrollbar-thumb{background:#cfcfcf;border-radius:8px;}
+
+  /* Firefox has no ::-webkit-scrollbar — give it a thin bar only there, so
+     Chromium/Safari keep the rounded thumb above. */
+  @supports not selector(::-webkit-scrollbar){
+    .content,.day-body,.chat-messages{scrollbar-width:thin;scrollbar-color:transparent transparent;}
+    .content.scrolling,.day-body.scrolling,.chat-messages.scrolling{scrollbar-color:#4a4a4a transparent;}
+    [data-theme="light"] .content.scrolling,
+    [data-theme="light"] .day-body.scrolling,
+    [data-theme="light"] .chat-messages.scrolling{scrollbar-color:#cfcfcf transparent;}
+  }
+
+  .app{display:flex;height:100vh;height:100dvh;overflow:hidden;}
+
+  /* ============ SIDEBAR ============ */
+  .sidebar{
+    width:240px;flex-shrink:0;background:var(--sidebar-bg);color:var(--sidebar-text);
+    display:flex;flex-direction:column;padding:12px 10px;gap:2px;
+    border-right:1px solid var(--line);overflow:hidden;z-index:30;
+    transition:width .25s cubic-bezier(.22,.61,.36,1),background .25s ease;
+  }
+  .sidebar.collapsed{width:64px;}
+  .sidebar-head{display:flex;align-items:center;gap:10px;padding:4px 8px 16px;overflow:hidden;}
+  .brand-logo{
+    width:32px;height:32px;border-radius:9px;flex-shrink:0;
+    background:linear-gradient(135deg,#07c160,#04a34f);
+    display:grid;place-items:center;color:#fff;font-weight:700;font-size:15px;
+  }
+  .brand-text{min-width:0;overflow:hidden;transition:opacity .12s ease;}
+  .brand-name{font-size:14.5px;font-weight:600;color:var(--sidebar-text-active);line-height:1.2;white-space:nowrap;}
+  .brand-sub{font-size:11px;color:var(--muted);margin-top:2px;white-space:nowrap;}
+
+  .nav{display:flex;flex-direction:column;gap:2px;min-height:0;}
+  .nav-item{
+    display:flex;align-items:center;gap:10px;padding:9px 10px;border-radius:8px;
+    background:transparent;border:none;color:var(--sidebar-text);font-size:13.5px;
+    cursor:pointer;text-align:left;width:100%;
+    transition:background .16s ease,color .16s ease,transform .1s ease;
+  }
+  .nav-item svg{width:17px;height:17px;flex-shrink:0;opacity:.85;transition:opacity .16s ease,color .16s ease;}
+  .nav-item span{white-space:nowrap;overflow:hidden;transition:opacity .12s ease;}
+  .nav-item:hover{background:var(--sidebar-hover);color:var(--sidebar-text-active);}
+  .nav-item:active{transform:scale(.985);}
+  .nav-item.active{background:var(--sidebar-active);color:var(--sidebar-text-active);}
+  .nav-item.active svg{color:var(--green);opacity:1;}
+
+  .sidebar-bottom{margin-top:auto;padding-top:8px;border-top:1px solid var(--line);}
+  .account-card{display:flex;align-items:center;gap:4px;padding:5px;border-radius:12px;transition:background .16s ease;}
+  .account-card:hover{background:var(--sidebar-hover);}
+  .account{display:flex;align-items:center;gap:9px;padding:2px 4px;border-radius:9px;cursor:pointer;flex:1;min-width:0;overflow:hidden;transition:opacity .14s ease;}
+  .account:active{opacity:.7;}
+  .setup-btn{width:30px;height:30px;border-radius:50%;border:none;background:transparent;color:var(--sidebar-text);display:grid;place-items:center;cursor:pointer;flex-shrink:0;transition:background .16s ease,color .16s ease,transform .14s ease;}
+  .setup-btn svg{width:16px;height:16px;opacity:.85;transition:opacity .16s ease;}
+  .setup-btn:hover{background:var(--sidebar-hover);color:var(--sidebar-text-active);}
+  .setup-btn:active{transform:scale(.9);}
+  .setup-btn.active{background:var(--sidebar-active);color:var(--green);}
+  .setup-btn.active svg{opacity:1;}
+  .avatar{
+    width:34px;height:34px;border-radius:50%;flex-shrink:0;
+    background:linear-gradient(135deg,#5b5b5b,#3d3d3d);
+    display:grid;place-items:center;color:#cfcfcf;box-shadow:none;border:none;
+  }
+  [data-theme="light"] .avatar{background:linear-gradient(135deg,#c9c9c9,#a5a5a5);color:#fff;}
+  .avatar svg{width:16px;height:16px;}
+  .acc-info{min-width:0;overflow:hidden;transition:opacity .12s ease;}
+  .acc-name{font-size:13px;font-weight:500;color:var(--sidebar-text-active);line-height:1.2;white-space:nowrap;}
+  .acc-sub{font-size:11px;color:var(--muted);margin-top:1px;white-space:nowrap;}
+
+  .sidebar.collapsed .brand-text,
+  .sidebar.collapsed .acc-info,
+  .sidebar.collapsed .nav-item span{opacity:0;width:0;pointer-events:none;}
+  .sidebar.collapsed .sidebar-head{justify-content:center;padding-left:0;padding-right:0;}
+  .sidebar.collapsed .nav-item{justify-content:center;padding-left:0;padding-right:0;gap:0;}
+  .sidebar.collapsed .account-card{flex-direction:column;gap:4px;padding:6px 0;}
+  .sidebar.collapsed .account{justify-content:center;padding:0;flex:0 0 auto;}
+
+  .sidebar-backdrop{
+    position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:29;
+    opacity:0;pointer-events:none;transition:opacity .25s ease;
+  }
+  .sidebar-backdrop.show{opacity:1;pointer-events:auto;}
+
+  /* ============ MAIN ============ */
+  .main{flex:1;display:flex;flex-direction:column;min-width:0;min-height:0;}
+
+  .topbar{
+    height:58px;flex-shrink:0;display:flex;align-items:center;justify-content:space-between;
+    padding:0 20px;background:var(--bg);border-bottom:1px solid var(--line);z-index:5;
+  }
+  .topbar-left{display:flex;align-items:center;gap:10px;min-width:0;}
+  .topbar h1{font-size:17px;font-weight:600;letter-spacing:-.2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;}
+  .topbar-right{display:flex;align-items:center;gap:10px;flex-shrink:0;}
+  .term-badge{font-size:11.5px;color:var(--text-soft);background:var(--card);padding:6px 12px;border-radius:999px;box-shadow:var(--shadow);white-space:nowrap;}
+  .icon-btn{
+    width:34px;height:34px;border-radius:50%;border:none;cursor:pointer;
+    display:grid;place-items:center;background:var(--card);color:var(--text-soft);
+    transition:transform .14s ease,background .14s ease;box-shadow:var(--shadow);flex-shrink:0;
+  }
+  .icon-btn svg{width:16px;height:16px;}
+  .icon-btn:hover{background:var(--card-2);}
+  .icon-btn:active{transform:scale(.9);}
+  .icon-btn.primary{background:var(--green);color:#fff;}
+  .icon-btn.primary:hover{background:var(--green-dark);}
+
+  .content{
+    flex:1;min-height:0;overflow-y:auto;overflow-x:hidden;
+    padding:20px 24px 44px;display:flex;flex-direction:column;
+  }
+  .view{display:none;width:100%;flex:0 0 auto;}
+  .view.active{display:block;animation:viewIn .26s cubic-bezier(.22,.61,.36,1);}
+  /* Tasks view stretches to fill the content area, so the blank space below
+     the list belongs to #view-tasks and can be long-pressed. */
+  #view-tasks.active{display:flex;flex-direction:column;flex:1 1 auto;min-height:0;}
+  #view-subjects.active,
+  #view-grades.active{display:flex;flex-direction:column;flex:1 1 auto;min-height:0;}
+  #view-ai.active{display:flex;flex-direction:column;flex:1 1 auto;min-height:0;}
+  @keyframes viewIn{from{opacity:0;transform:translateY(8px);}to{opacity:1;transform:translateY(0);}}
+
+  .card{background:var(--card);border-radius:var(--radius);box-shadow:var(--shadow);overflow:hidden;}
+  .muted{color:var(--muted);}
+  .section-title{font-size:11.5px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.6px;margin:18px 0 8px 4px;}
+
+  /* ============ CHIPS ============ */
+  .chips{display:flex;gap:8px;margin-bottom:14px;flex-wrap:wrap;}
+  .chip{
+    padding:6px 14px;border-radius:999px;background:var(--chip-bg);border:none;
+    color:var(--chip-text);font-size:12.5px;cursor:pointer;box-shadow:var(--shadow);
+    transition:background .16s ease,color .16s ease,transform .1s ease;
+  }
+  .chip:hover{background:var(--card-2);}
+  .chip:active{transform:scale(.96);}
+  .chip.active{background:var(--green);color:#fff;}
+
+  /* ============ TASKS ============ */
+  .task{display:flex;align-items:flex-start;gap:12px;padding:14px 16px;border-bottom:1px solid var(--line);cursor:pointer;transition:background .14s ease;}
+  .task:last-child{border-bottom:none;}
+  .task:hover{background:var(--card-2);}
+  .checkbox{
+    width:19px;height:19px;border-radius:50%;border:1.5px solid #6a6a6a;flex-shrink:0;margin-top:1px;
+    display:grid;place-items:center;color:#fff;
+    transition:background .2s cubic-bezier(.34,1.56,.64,1),border-color .2s ease;
+  }
+  [data-theme="light"] .checkbox{border-color:#c9c9c9;}
+  .checkbox svg{width:11px;height:11px;opacity:0;transform:scale(.4);transition:all .2s cubic-bezier(.34,1.56,.64,1);}
+  .task.checked .checkbox{background:var(--green);border-color:var(--green);}
+  .task.checked .checkbox svg{opacity:1;transform:scale(1);}
+  .task.checked .task-title{text-decoration:line-through;color:var(--muted);}
+  .task.done{opacity:.6;}
+  .task.done .checkbox{background:var(--green);border-color:var(--green);}
+  .task.done .checkbox svg{opacity:1;transform:scale(1);}
+  .task.done .task-title{text-decoration:line-through;color:var(--muted);}
+  .tag-done{background:var(--green-soft);color:var(--green);font-size:11px;font-weight:600;padding:2px 8px;border-radius:6px;}
+  .task-body{flex:1;min-width:0;}
+  .task-title{font-size:13.5px;font-weight:500;}
+  .task-meta{display:flex;align-items:center;gap:10px;margin-top:5px;flex-wrap:wrap;}
+  .tag{font-size:11px;font-weight:500;padding:2px 8px;border-radius:6px;}
+  .tag-type{background:var(--card-2);color:var(--text-soft);}
+  .due{font-size:11.5px;color:var(--muted);display:flex;align-items:center;gap:4px;}
+  .due svg{width:12px;height:12px;}
+  .due.soon{color:#e08600;}
+
+  /* ============ SCHEDULE (single day + swipe) ============ */
+  #view-schedule.active{display:flex;flex-direction:column;flex:1 1 auto;min-height:0;gap:10px;}
+  /* The weekday strip is NOT a scroller: all 7 days always fit, so a
+     horizontal drag is free to change the week. touch-action:pan-y tells the
+     browser to keep vertical scrolling native and hand us horizontal drags. */
+  .week-nav{display:flex;align-items:stretch;gap:8px;flex-shrink:0;}
+  .week-arrow{width:36px;flex-shrink:0;border:none;border-radius:10px;background:var(--card);color:var(--text-soft);box-shadow:var(--shadow);display:grid;place-items:center;cursor:pointer;transition:background .16s ease,color .16s ease,transform .12s ease;}
+  .week-arrow svg{width:16px;height:16px;}
+  .week-arrow:hover{background:var(--card-2);color:var(--text);}
+  .week-arrow:active{transform:scale(.94);}
+  .day-tabs{display:flex;gap:6px;padding:2px 0 4px;overflow:hidden;flex:1 1 auto;min-width:0;touch-action:pan-y;-webkit-user-select:none;user-select:none;}
+  .day-tab{flex:1 1 0;min-width:0;padding:6px 2px 7px;border-radius:10px;border:none;cursor:pointer;background:var(--card);color:var(--text-soft);box-shadow:var(--shadow);display:flex;flex-direction:column;align-items:center;gap:1px;transition:background .16s ease,color .16s ease,transform .12s ease;}
+  .day-tab .wd{font-size:9.5px;font-weight:600;text-transform:uppercase;letter-spacing:.3px;opacity:.75;}
+  .day-tab .dn{font-size:13.5px;font-weight:700;line-height:1.15;}
+  .day-tab .tab-dot{width:4px;height:4px;border-radius:50%;background:var(--green);}
+  .day-tab:active{transform:scale(.94);}
+  .day-tab.today{color:var(--green);}
+  .day-tab.active{background:var(--green);color:#fff;box-shadow:0 4px 12px rgba(7,193,96,.3);}
+  .day-tab.active .wd{opacity:.9;}
+  .day-tab.active .tab-dot{background:#fff;}
+  .schedule-pane{flex:1 1 auto;min-height:0;display:flex;overflow:hidden;touch-action:pan-y;}
+  .day-card{flex:1;min-width:0;display:flex;flex-direction:column;background:var(--card);border-radius:12px;box-shadow:var(--shadow);overflow:hidden;}
+  .day-card.slide-left{animation:slideInLeft .26s cubic-bezier(.22,.61,.36,1);}
+  .day-card.slide-right{animation:slideInRight .26s cubic-bezier(.22,.61,.36,1);}
+  @keyframes slideInLeft{from{transform:translateX(28px);}to{transform:translateX(0);}}
+  @keyframes slideInRight{from{transform:translateX(-28px);}to{transform:translateX(0);}}
+  .day-empty{padding:26px 16px;text-align:center;font-size:12.5px;color:var(--muted);}
+  /* old-style empty note: stays centred in the visible area while the
+     timeline underneath stays fully rendered and scrollable */
+  .day-empty-float{
+    position:sticky;top:50%;height:0;z-index:2;
+    display:flex;align-items:center;justify-content:center;
+    pointer-events:none;font-size:12.5px;color:var(--muted);
+  }
+  .day-card-head{display:flex;align-items:center;justify-content:center;gap:10px;padding:10px 12px;border-bottom:1px solid var(--line);background:var(--card-2);flex-shrink:0;text-align:center;}
+  /* mobile: weekday left, date right (centering only suits the desktop week grid) */
+  @media (max-width:899px){
+    .day-card-head{justify-content:space-between;gap:0;text-align:left;}
+    .day-card-head .date{text-align:right;}
+  }
+  .day-card-head .dow{font-size:11.5px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.5px;}
+  .day-card-head .date{font-size:15px;font-weight:700;}
+  .day-card-head.today .dow,.day-card-head.today .date{color:var(--green);}
+  .day-body{position:relative;flex:1;min-height:0;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;}
+  .day-track{position:relative;}
+  .hour-line{position:absolute;left:0;right:0;border-top:1px solid var(--line-soft);}
+  .hour-label{position:absolute;left:4px;font-size:9.5px;color:var(--muted);transform:translateY(-50%);background:var(--card);padding:0 3px;z-index:1;}
+  .hour-line.half{border-top-style:dashed;opacity:.55;}
+  .evt{position:absolute;left:38px;right:6px;border-radius:6px;padding:3px 6px;font-size:11px;line-height:1.25;overflow:hidden;border-left:3px solid #888;cursor:pointer;transition:transform .12s ease;}
+  .evt:hover{transform:translateX(1px);}
+  .evt .et{font-weight:600;font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+  .evt .er{font-size:9.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+
+  /* ============ WEEK GRID (desktop, 7 columns) ============ */
+  .week-label{display:none;flex:1 1 auto;align-items:center;justify-content:center;text-align:center;font-size:13.5px;font-weight:600;color:var(--text);}
+  .week-scroll{display:none;}
+  .wk-grid{display:grid;grid-template-columns:52px repeat(7,minmax(0,1fr));column-gap:6px;align-items:start;}
+  .wk-grid.wk-slide-left{animation:wkInLeft .28s cubic-bezier(.22,.61,.36,1) both;}
+  .wk-grid.wk-slide-right{animation:wkInRight .28s cubic-bezier(.22,.61,.36,1) both;}
+  @keyframes wkInLeft{from{transform:translateX(26px);}to{transform:translateX(0);}}
+  @keyframes wkInRight{from{transform:translateX(-26px);}to{transform:translateX(0);}}
+  .wk-headcell{
+    position:sticky;top:0;z-index:4;
+    display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;
+    padding:8px 2px;background:var(--bg);border-bottom:1px solid var(--line);
+    -webkit-user-select:none;user-select:none;cursor:default;
+  }
+  .wk-headcell .wk-date{font-size:14px;font-weight:700;line-height:1.1;}
+  .wk-headcell .wk-dow{font-size:9.5px;font-weight:600;text-transform:uppercase;letter-spacing:.4px;color:var(--muted);}
+  .wk-headcell.today .wk-date,.wk-headcell.today .wk-dow{color:var(--green);}
+  .wk-labels{position:relative;}
+  .wk-col{min-width:0;border-left:1px solid var(--line-soft);}
+  .wk-col:last-child{border-right:1px solid var(--line-soft);}
+  .wk-track{position:relative;}
+  .wk-line{position:absolute;left:0;right:0;border-top:1px solid var(--line-soft);}
+  .wk-line.half{border-top-style:dashed;opacity:.5;}
+  .wk-ev{
+    position:absolute;left:2px;right:2px;border-radius:6px;padding:2px 4px;
+    font-size:10px;line-height:1.25;overflow:hidden;border-left:3px solid #888;
+    cursor:pointer;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;
+  }
+  .wk-ev .et{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+  .wk-ev .er{font-size:9px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+  @media (hover:hover) and (pointer:fine){
+    .wk-ev:hover{filter:brightness(1.08);}
+    .wk-headcell:hover{background:var(--card-2);}
+  }
+
+  @media (min-width:900px){
+    #weekGrid{display:block;flex:1 1 auto;min-height:0;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;}
+    #schedulePane{display:none;}
+    /* same tab look, but no selection: every day is already visible */
+    .day-tabs{display:flex;flex:1 1 auto;min-width:0;}
+    .day-tab{padding:7px 0 8px;cursor:default;}
+    .day-tab.active{background:var(--card);color:var(--text-soft);box-shadow:var(--shadow);}
+    .day-tab.active .wd{opacity:.75;}
+    .day-tab.active .tab-dot{background:var(--green);}
+    .day-tab.active:hover{background:var(--card-2);color:var(--text-soft);}
+    .day-tab.active.today,
+    .day-tab.active.today:hover{color:var(--green);}
+    .week-label{display:none;}
+  }
+
+  /* ============ SUBJECTS ============ */
+  .subject-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:12px;}
+  .subject-card{background:var(--card);border-radius:12px;padding:16px;box-shadow:var(--shadow);cursor:pointer;transition:transform .18s ease,box-shadow .18s ease;}
+  .subject-card:hover{transform:translateY(-2px);box-shadow:0 10px 24px rgba(0,0,0,.3);}
+  [data-theme="light"] .subject-card:hover{box-shadow:0 10px 24px rgba(0,0,0,.1);}
+  .subject-icon{width:34px;height:34px;border-radius:10px;display:grid;place-items:center;font-weight:700;font-size:14px;margin-bottom:10px;}
+  .subject-name{font-size:13.5px;font-weight:600;}
+  .subject-teacher{font-size:11.5px;color:var(--muted);margin-top:2px;}
+  .subject-foot{display:flex;align-items:center;gap:6px;margin-top:12px;padding-top:10px;border-top:1px solid var(--line);}
+  .subject-avg{font-size:13px;font-weight:700;color:var(--green);}
+  .subject-foot span:last-child{font-size:11px;color:var(--muted);}
+
+  /* ============ CALENDAR ============ */
+  .cal-card{padding:16px;margin-bottom:14px;}
+  .cal-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;}
+  .cal-title{font-size:14px;font-weight:600;}
+  .cal-nav{display:flex;gap:6px;}
+  .cal-nav button{width:28px;height:28px;border-radius:8px;border:none;background:var(--card-2);color:var(--text-soft);display:grid;place-items:center;cursor:pointer;transition:background .14s ease;}
+  .cal-nav button:hover{background:var(--line);}
+  .cal-nav svg{width:14px;height:14px;}
+  .cal-card{touch-action:pan-y;}
+  .cal-grid{position:relative;overflow:hidden;will-change:transform;}
+  .cal-pane{position:relative;width:100%;}
+  .cal-grid.cal-slide-left{animation:calInLeft .28s cubic-bezier(.22,.61,.36,1) both;}
+  .cal-grid.cal-slide-right{animation:calInRight .28s cubic-bezier(.22,.61,.36,1) both;}
+  @keyframes calInLeft{from{transform:translateX(26%);}to{transform:translateX(0);}}
+  @keyframes calInRight{from{transform:translateX(-26%);}to{transform:translateX(0);}}
+  .cal-dow{text-align:center;font-size:11px;font-weight:600;color:var(--muted);padding:4px 0;}
+  .cal-day{height:42px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:12.5px;position:relative;cursor:pointer;color:var(--text);transition:background .14s ease;}
+  .cal-day:hover{background:var(--card-2);}
+  .cal-day.out{color:var(--muted);opacity:.45;cursor:pointer;}
+  .cal-day.today{background:var(--green);color:#fff;font-weight:600;}
+  .cal-day.today:hover{background:var(--green-dark);}
+  .cal-day .dot{width:4px;height:4px;border-radius:50%;background:var(--green);position:absolute;bottom:6px;left:50%;transform:translateX(-50%);}
+  .cal-day.today .dot{background:#fff;}
+  .cal-inner{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;}
+  .event-row{display:flex;align-items:center;gap:12px;padding:13px 16px;border-bottom:1px solid var(--line);}
+  .event-row:last-child{border-bottom:none;}
+  .event-date{width:46px;flex-shrink:0;display:flex;flex-direction:column;align-items:center;gap:1px;font-size:10px;font-weight:600;color:var(--green);background:var(--green-soft);border-radius:8px;padding:5px 0;line-height:1.15;}
+  .event-date .ed-time{font-size:9.5px;font-weight:500;opacity:.85;}
+  .event-title{font-size:13px;font-weight:500;}
+  .event-sub{font-size:11.5px;color:var(--muted);margin-top:1px;}
+
+  /* Calendar layout: stacked on phones, two columns on desktop */
+  .cal-layout{display:block;}
+  .cal-col-main,.cal-col-side{min-width:0;}
+  @media (min-width:900px){
+    .cal-layout{
+      display:grid;
+      grid-template-columns:minmax(0,1fr) clamp(300px,26%,440px);
+      gap:20px;
+      align-items:start;
+    }
+    .cal-col-main{position:sticky;top:0;align-self:start;min-width:0;}
+    .cal-col-main .cal-card{margin-bottom:0;padding:20px;}
+    .cal-col-main .cal-head{margin-bottom:14px;}
+    .cal-col-main .cal-title{font-size:15.5px;}
+    .cal-col-main .cal-nav button{width:34px;height:34px;border-radius:9px;}
+    .cal-col-main .cal-nav svg{width:16px;height:16px;}
+    .cal-col-main .cal-grid{gap:5px;}
+    /* near-square and large: width drives height */
+    /* height follows width, but is capped so cells don't balloon on ultrawide screens */
+    .cal-col-main .cal-day{height:auto;aspect-ratio:1.15/1;max-height:78px;min-height:56px;font-size:15px;border-radius:11px;}
+    .cal-col-main .cal-day .dot{bottom:8px;width:5px;height:5px;}
+    .cal-col-main .cal-dow{font-size:12px;padding:6px 0;}
+    .cal-col-side .section-title:first-child{margin-top:0;}
+    .cal-col-side .section-title{font-size:11.5px;margin:16px 0 8px 4px;}
+    .cal-col-side .card{margin-bottom:14px;}
+    .cal-col-side .card:last-child{margin-bottom:0;}
+    .cal-col-side .event-row{padding:11px 14px;gap:11px;align-items:flex-start;}
+    .cal-col-side .event-title{font-size:13px;line-height:1.3;}
+    .cal-col-side .event-sub{font-size:11.5px;}
+    .cal-col-side .event-date{width:48px;font-size:10.5px;padding:5px 0;}
+    .cal-col-side .card-scroll{max-height:min(46vh,430px);overflow-y:auto;overscroll-behavior:contain;}
+    .cal-col-side .event-time{
+      width:52px;flex-shrink:0;text-align:center;align-self:flex-start;
+      font-size:10px;font-weight:600;line-height:1.3;padding:5px 0;border-radius:8px;
+    }
+    .cal-col-side .event-time b{display:block;font-size:11.5px;}
+  }
+
+  /* ============ GRADES ============ */
+  .summary{display:flex;align-items:center;justify-content:space-between;padding:18px 20px;margin-bottom:14px;color:#fff;background:linear-gradient(135deg,#07c160,#04a34f);box-shadow:0 8px 22px rgba(7,193,96,.28);}
+  .summary-label{font-size:12px;opacity:.88;}
+  .summary-value{font-size:30px;font-weight:700;letter-spacing:-1px;line-height:1.15;}
+  .summary-badge{background:rgba(255,255,255,.2);padding:6px 14px;border-radius:999px;font-size:12px;font-weight:600;}
+  .grade-row{display:flex;align-items:center;gap:12px;padding:13px 16px;border-bottom:1px solid var(--line);}
+  .grade-row:last-child{border-bottom:none;}
+  .grade-name{flex:1;font-size:13.5px;font-weight:500;display:flex;align-items:center;gap:9px;min-width:0;}
+  .grade-dot{width:8px;height:8px;border-radius:50%;flex-shrink:0;}
+  .grade-chips{display:flex;gap:6px;}
+  .g{min-width:26px;height:26px;padding:0 6px;border-radius:8px;display:grid;place-items:center;font-size:12.5px;font-weight:600;animation:popIn .25s cubic-bezier(.34,1.56,.64,1);}
+  @keyframes popIn{from{opacity:0;transform:scale(.85);}to{opacity:1;transform:scale(1);}}
+  .g6{background:var(--green);color:#fff;}
+  .g5{background:rgba(7,193,96,.18);color:#3ddc84;}
+  .g4{background:rgba(255,213,0,.16);color:#e3c200;}
+  .g3{background:rgba(255,152,0,.16);color:#ff9f2e;}
+  .g2{background:rgba(217,48,37,.16);color:#ff6b5e;}
+  [data-theme="light"] .g5{color:#0f9d58;}
+  [data-theme="light"] .g4{color:#b58a00;}
+  [data-theme="light"] .g3{color:#e08a00;}
+  [data-theme="light"] .g2{color:#d93025;}
+  .grade-avg{width:44px;text-align:right;font-size:13px;font-weight:600;color:var(--text-soft);}
+
+  /* ============ AI CHAT ============ */
+  .chat{display:flex;flex-direction:column;flex:1;min-height:0;}
+  .chat-messages{flex:1;min-height:0;overflow-y:auto;padding:18px;display:flex;flex-direction:column;gap:10px;background:var(--bg-soft);}
+  .msg{display:flex;}
+  .msg.me{justify-content:flex-end;}
+  .bubble{max-width:78%;padding:9px 13px;border-radius:12px;font-size:13.5px;line-height:1.45;background:var(--card);box-shadow:var(--shadow);animation:pop .25s cubic-bezier(.22,.61,.36,1);word-wrap:break-word;}
+  .msg.me .bubble{background:var(--green);color:#fff;}
+  @keyframes pop{from{opacity:0;transform:translateY(6px) scale(.98);}to{opacity:1;transform:translateY(0) scale(1);}}
+  .typing{display:flex;gap:4px;align-items:center;padding:13px 14px;}
+  .typing span{width:6px;height:6px;border-radius:50%;background:var(--muted);animation:blink 1.2s infinite;}
+  .typing span:nth-child(2){animation-delay:.2s;}
+  .typing span:nth-child(3){animation-delay:.4s;}
+  @keyframes blink{0%,80%,100%{opacity:.3;transform:translateY(0);}40%{opacity:1;transform:translateY(-3px);}}
+  .chat-input{display:flex;gap:10px;padding:12px 14px;border-top:1px solid var(--line);background:var(--card);}
+  .chat-input input{flex:1;border:none;outline:none;background:var(--card-2);color:var(--text);border-radius:999px;padding:10px 16px;font-size:13.5px;transition:box-shadow .18s ease;}
+  .chat-input input::placeholder{color:var(--muted);}
+  .chat-input input:focus{box-shadow:inset 0 0 0 1.5px var(--green);}
+  .send-btn{width:38px;height:38px;border-radius:50%;border:none;background:var(--green);color:#fff;display:grid;place-items:center;cursor:pointer;flex-shrink:0;transition:transform .14s ease,background .14s ease;}
+  .send-btn svg{width:16px;height:16px;}
+  .send-btn:hover{background:var(--green-dark);}
+  .send-btn:active{transform:scale(.9);}
+
+  /* ============ SETTINGS ============ */
+  .settings-card{margin-bottom:14px;}
+  .profile-card{display:flex;align-items:center;gap:14px;padding:16px;}
+  .avatar.big{width:48px;height:48px;background:linear-gradient(135deg,#07c160,#04a34f);color:#fff;}
+  .avatar.big svg{width:22px;height:22px;}
+  .set-row{display:flex;align-items:center;gap:12px;padding:14px 16px;border-bottom:1px solid var(--line);}
+  .set-row:last-child{border-bottom:none;}
+  .set-text{flex:1;min-width:0;}
+  .set-title{font-size:13.5px;font-weight:500;}
+  .set-sub{font-size:11.5px;color:var(--muted);margin-top:2px;}
+  .ghost-btn{padding:7px 14px;border-radius:8px;border:none;background:var(--card-2);color:var(--text);font-size:12.5px;cursor:pointer;transition:background .14s ease;}
+  .ghost-btn:hover{background:var(--line);}
+  .switch{width:40px;height:23px;border-radius:999px;background:#555;position:relative;cursor:pointer;flex-shrink:0;transition:background .22s ease;}
+  [data-theme="light"] .switch{background:#d8d8d8;}
+  .switch::after{content:"";position:absolute;top:2.5px;left:2.5px;width:18px;height:18px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.3);transition:transform .22s cubic-bezier(.34,1.56,.64,1);}
+  .switch.on{background:var(--green);}
+  .switch.on::after{transform:translateX(17px);}
+  .lang-seg{display:flex;background:var(--card-2);border-radius:9px;padding:3px;gap:2px;flex-shrink:0;}
+  .lang-seg button{border:none;background:transparent;color:var(--muted);font-size:12px;font-weight:600;padding:6px 11px;border-radius:7px;cursor:pointer;transition:background .18s ease,color .18s ease;}
+  .lang-seg button.active{background:var(--green);color:#fff;}
+
+  /* ============ PRESS / CONTEXT MENU / MODAL ============ */
+  .task,.subject-card,.evt,.g,.cal-day,.event-row{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;}
+  .pressing{opacity:1;}
+  .g,.event-row{cursor:pointer;}
+  .cal-day.selected{box-shadow:inset 0 0 0 1.5px var(--green);}
+  .cal-day.today.selected{box-shadow:inset 0 0 0 1.5px #fff;}
+  .empty{padding:34px 18px;text-align:center;color:var(--muted);font-size:12.5px;}
+
+  .ctx-backdrop{position:fixed;inset:0;z-index:60;background:rgba(0,0,0,.45);opacity:0;pointer-events:none;touch-action:none;transition:opacity .18s ease;}
+  .ctx-backdrop.show{opacity:1;pointer-events:auto;}
+  [data-theme="light"] .ctx-backdrop{background:rgba(0,0,0,.22);}
+  .ctx-menu{position:fixed;z-index:61;min-width:196px;max-width:78vw;max-height:calc(100vh - 24px);overflow-y:auto;overscroll-behavior:contain;padding:6px;background:var(--card);border:1px solid var(--line);border-radius:12px;box-shadow:0 18px 44px rgba(0,0,0,.5);opacity:0;transform:scale(.94);transform-origin:top left;transition:opacity .16s ease,transform .16s cubic-bezier(.34,1.56,.64,1);}
+  .ctx-menu.show{opacity:1;transform:scale(1);}
+
+  .ctx-item{display:flex;align-items:center;gap:10px;width:100%;padding:10px;border:none;background:transparent;border-radius:8px;color:var(--text);font-size:13.5px;text-align:left;cursor:pointer;transition:background .14s ease;}
+  .ctx-item svg{width:15px;height:15px;flex-shrink:0;opacity:.8;}
+  .ctx-item:hover{background:var(--card-2);}
+  .ctx-item:active{background:var(--line);}
+  .ctx-item.danger{color:#ff6b5e;}
+  .ctx-item.danger svg{opacity:1;}
+  [data-theme="light"] .ctx-item.danger{color:#d93025;}
+  .ctx-sep{height:1px;background:var(--line);margin:5px 4px;}
+
+  .modal-backdrop{position:fixed;inset:0;z-index:70;background:rgba(0,0,0,.5);display:flex;align-items:flex-end;justify-content:center;opacity:0;transition:opacity .2s ease;}
+  .modal-backdrop.show{opacity:1;}
+  .modal{width:100%;max-width:440px;max-height:88vh;overflow-y:auto;background:var(--card);border-radius:16px 16px 0 0;padding:16px 16px calc(16px + env(safe-area-inset-bottom,0px));transform:translateY(18px);opacity:0;transition:transform .26s cubic-bezier(.22,.61,.36,1),opacity .2s ease;}
+  .modal-backdrop.show .modal{transform:none;opacity:1;}
+  .modal-handle{width:36px;height:4px;border-radius:2px;background:var(--line);margin:-4px auto 14px;}
+  .modal-title{font-size:15.5px;font-weight:600;margin-bottom:14px;}
+  .field{margin-bottom:12px;}
+  .field label{display:block;font-size:11px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.5px;margin-bottom:6px;}
+  .input{width:100%;padding:11px 12px;border-radius:10px;border:1px solid var(--line);background:var(--card-2);color:var(--text);font:inherit;font-size:13.5px;}
+  .input:focus{border-color:var(--green);}
+  .field-color{display:flex;align-items:center;gap:12px;flex-wrap:wrap;}
+  .hex-input{
+    width:104px;flex:0 0 auto;
+    font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+    letter-spacing:.5px;
+  }
+  .color-preview{
+    width:34px;height:34px;border-radius:10px;flex-shrink:0;
+    box-shadow:inset 0 0 0 1px rgba(0,0,0,.18);
+    transition:background .16s ease;
+  }
+  .color-preview.invalid{box-shadow:inset 0 0 0 1.5px var(--muted);}
+  .color-chips{display:flex;flex-wrap:wrap;gap:8px;flex:1;min-width:0;}
+  .color-chip{
+    width:26px;height:26px;border-radius:50%;padding:0;cursor:pointer;
+    border:2px solid transparent;box-shadow:inset 0 0 0 1px rgba(0,0,0,.15);
+    transition:transform .14s ease,border-color .14s ease;
+  }
+  .color-chip:active{transform:scale(.88);}
+  .color-chip.active{border-color:var(--text);}
+  .modal-actions{display:flex;gap:10px;margin-top:16px;}
+  .btn{flex:1;padding:12px;border-radius:11px;border:none;font:inherit;font-size:13.5px;font-weight:600;cursor:pointer;transition:background .15s ease,transform .12s ease;}
+  .btn:active{transform:scale(.98);}
+  .btn-primary{background:var(--green);color:#fff;}
+  .btn-primary:hover{background:var(--green-dark);}
+  .btn-ghost{background:var(--card-2);color:var(--text);}
+
+  /* ============ CUSTOM PICKERS ============ */
+  .pick{position:relative;}
+  .pick-btn{width:100%;display:flex;align-items:center;justify-content:space-between;gap:9px;padding:11px 12px;border-radius:10px;border:1px solid var(--line);background:var(--card-2);color:var(--text);font:inherit;font-size:13.5px;cursor:pointer;text-align:left;transition:border-color .15s ease,background .15s ease;}
+  .pick-btn:hover{background:var(--card);}
+  .pick-btn.open{border-color:var(--green);}
+  .pick-btn .pv{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+  .pick-btn .pv.placeholder{color:var(--muted);}
+  .pick-btn > svg{width:14px;height:14px;flex-shrink:0;opacity:.55;transition:transform .18s ease;}
+  .pick-btn.open > svg{transform:rotate(180deg);}
+  .pick-dot{width:9px;height:9px;border-radius:50%;flex-shrink:0;}
+
+  .pick-panel{margin-top:8px;border-radius:12px;border:1px solid var(--line);background:var(--card);overflow:hidden;animation:pickIn .18s cubic-bezier(.22,.61,.36,1);}
+  @keyframes pickIn{from{opacity:0;transform:translateY(-5px);}to{opacity:1;transform:none;}}
+
+  .pick-list{max-height:206px;overflow-y:auto;padding:6px;overscroll-behavior:contain;}
+  .pick-opt{display:flex;align-items:center;gap:9px;width:100%;padding:9px 10px;border:none;background:transparent;border-radius:8px;color:var(--text);font:inherit;font-size:13px;text-align:left;cursor:pointer;}
+  .pick-opt > span:not(.pick-dot){flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+  .pick-opt:hover{background:var(--card-2);}
+  .pick-opt.sel{background:var(--green-soft);color:var(--green);font-weight:600;}
+  .pick-opt .tick{width:14px;height:14px;margin-left:auto;flex-shrink:0;opacity:0;}
+  .pick-opt.sel .tick{opacity:1;}
+
+  .pk-head{display:flex;align-items:center;justify-content:space-between;padding:9px 9px 5px;}
+  .pk-title{font-size:12.5px;font-weight:600;text-transform:capitalize;}
+  .pk-nav{display:flex;gap:4px;}
+  .pk-nav button{width:26px;height:26px;border-radius:7px;border:none;background:var(--card-2);color:var(--text-soft);display:grid;place-items:center;cursor:pointer;}
+  .pk-nav button:hover{background:var(--line);}
+  .pk-nav svg{width:13px;height:13px;}
+  .pk-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:2px;padding:0 7px 8px;}
+  .pk-dow{text-align:center;font-size:9.5px;font-weight:600;color:var(--muted);padding:3px 0;}
+  .pk-day{height:31px;border-radius:7px;border:none;background:transparent;color:var(--text);font:inherit;font-size:12px;cursor:pointer;display:grid;place-items:center;}
+  .pk-day:hover{background:var(--card-2);}
+  .pk-day.out{color:var(--muted);opacity:.5;}
+  .pk-day.today:not(.sel){box-shadow:inset 0 0 0 1.5px var(--green);}
+  .pk-day.sel{background:var(--green);color:#fff;font-weight:600;}
+
+  .pk-time{display:flex;gap:8px;padding:8px;}
+  .pk-col{flex:1;max-height:168px;overflow-y:auto;padding:4px;border-radius:9px;background:var(--card-2);overscroll-behavior:contain;}
+  .pk-cell{width:100%;padding:7px 0;border:none;background:transparent;color:var(--text-soft);font:inherit;font-size:13px;border-radius:7px;cursor:pointer;}
+  .pk-cell:hover{background:var(--line);}
+  .pk-cell.sel{background:var(--green);color:#fff;font-weight:600;}
+  .pk-foot{display:flex;gap:8px;padding:0 8px 8px;}
+  .pk-foot .btn{padding:9px;font-size:12.5px;}
+
+  @media (min-width:640px){
+    .modal-backdrop{align-items:center;}
+    .modal{border-radius:16px;padding-bottom:16px;}
+  }
+
+  /* ============ HOLD (pressed element never dims) ============ */
+  .pressing{opacity:1!important;}
+
+  /* ============ DESKTOP / POINTER ============ */
+  .task,.subject-card,.grade-row,.cal-day,.event-row,.evt,.day-tab,.g,.nav-item,.chip{-webkit-user-select:none;user-select:none;}
+  .chat-messages,.input,.hex-input,input,textarea{-webkit-user-select:text;user-select:text;}
+  .chat-input input,.input,.hex-input{cursor:text;}
+  @media (hover:hover) and (pointer:fine){
+    .event-row:hover{background:var(--card-2);}
+    .grade-row:hover{background:var(--card-2);}
+    .evt:hover{filter:brightness(1.08);}
+    .cal-day:hover{background:var(--card-2);}
+    .day-tab:hover{background:var(--card-2);color:var(--text);}
+    .day-tab.active:hover{background:var(--green);color:#fff;}
+  }
+
+  /* ============ TOAST ============ */
+  .toast{position:fixed;left:50%;bottom:32px;transform:translate(-50%,20px);background:rgba(28,28,28,.95);color:#fff;padding:10px 18px;border-radius:10px;font-size:13px;opacity:0;pointer-events:none;z-index:100;transition:opacity .28s ease,transform .28s cubic-bezier(.22,.61,.36,1);max-width:88vw;text-align:center;}
+  .toast.show{opacity:1;transform:translate(-50%,0);}
+
+  /* ============ RESPONSIVE ============ */
+  @media (max-width:820px){
+    .sidebar,.sidebar.collapsed{
+      position:fixed;left:0;top:0;height:100%;width:260px;
+      transform:translateX(-100%);transition:transform .28s cubic-bezier(.22,.61,.36,1);
+      padding-top:14px;
+    }
+    .sidebar.open{transform:none;}
+    .sidebar.collapsed .nav-item span,
+    .sidebar.collapsed .brand-text,
+    .sidebar.collapsed .acc-info{opacity:1;width:auto;pointer-events:auto;}
+    .sidebar.collapsed .nav-item{justify-content:flex-start;padding:9px 10px;gap:10px;}
+    .sidebar.collapsed .sidebar-head{justify-content:flex-start;padding-left:8px;padding-right:8px;}
+    .sidebar.collapsed .account-card{flex-direction:row;padding:5px;gap:4px;}
+    .sidebar.collapsed .account{justify-content:flex-start;padding:2px 4px;flex:1;}
+    .topbar{padding:0 14px;}
+    .term-badge{display:none;}
+    .content{padding:14px 12px 24px 12px;}
+    .day-tab{padding:6px 0 7px;}
+    .week-arrow{display:none;}
+  }
+</style>
+</head>
+<body>
+
+<div class="app">
+  <!-- ================= SIDEBAR ================= -->
+  <aside class="sidebar" id="sidebar">
+    <div class="sidebar-head">
+      <div class="brand-logo">У</div>
+      <div class="brand-text">
+        <div class="brand-name" data-i18n="appName">Училище</div>
+        <div class="brand-sub" data-i18n="appSub">Ученически дневник</div>
+      </div>
+    </div>
+
+    <nav class="nav">
+      <button class="nav-item active" data-view="tasks">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+        <span data-i18n="nav_tasks">Задачи</span>
+      </button>
+      <button class="nav-item" data-view="schedule">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 16 14"/></svg>
+        <span data-i18n="nav_schedule">Разписание</span>
+      </button>
+      <button class="nav-item" data-view="subjects">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
+        <span data-i18n="nav_subjects">Предмети</span>
+      </button>
+      <button class="nav-item" data-view="calendar">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="17" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+        <span data-i18n="nav_calendar">Календар</span>
+      </button>
+      <button class="nav-item" data-view="grades">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="6"/><path d="M8.2 13.9 7 22l5-3 5 3-1.2-8.1"/></svg>
+        <span data-i18n="nav_grades">Оценки</span>
+      </button>
+      <button class="nav-item" data-view="ai">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9L12 3z"/></svg>
+        <span data-i18n="nav_ai">AI</span>
+      </button>
+    </nav>
+
+    <div class="sidebar-bottom">
+      <div class="account-card">
+        <div class="account" id="accountBtn">
+          <div class="avatar">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21v-1a7 7 0 0 1 14 0v1"/></svg>
+          </div>
+          <div class="acc-info">
+            <div class="acc-name" data-i18n="student_name">Иван Петров</div>
+            <div class="acc-sub" data-i18n="grade">11 А клас · НПМГ</div>
+          </div>
+        </div>
+        <button class="setup-btn" data-view="settings" id="settingsBtn" title="Настройки" aria-label="Настройки">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1.08-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 8.6a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+        </button>
+      </div>
+    </div>
+  </aside>
+
+  <div class="sidebar-backdrop" id="backdrop"></div>
+
+  <!-- ================= MAIN ================= -->
+  <main class="main">
+    <header class="topbar">
+      <div class="topbar-left">
+        <button class="icon-btn" id="menuBtn" title="Menu">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+        </button>
+        <h1 id="viewTitle">Задачи</h1>
+      </div>
+      <div class="topbar-right">
+        <span class="term-badge" data-i18n="term">II срок · 2025/2026</span>
+      </div>
+    </header>
+
+    <section class="content">
+
+      <!-- ============ TASKS ============ -->
+      <div class="view active" id="view-tasks">
+        <div class="chips">
+          <button class="chip active" data-filter="all" data-i18n="filter_all">All</button>
+          <button class="chip" data-filter="homework" data-i18n="filter_homework">Homework</button>
+          <button class="chip" data-filter="test" data-i18n="filter_tests">Tests</button>
+          <button class="chip" data-filter="project" data-i18n="filter_projects">Projects</button>
+          <button class="chip" data-filter="done" data-i18n="filter_done">Done</button>
+        </div>
+
+        <div class="card" id="taskList"></div>
+      </div>
+
+      <!-- ============ SCHEDULE ============ -->
+      <div class="view" id="view-schedule">
+        <div class="week-nav">
+          <button class="week-arrow" id="weekPrev" title="Previous week" aria-label="Previous week">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
+          </button>
+          <div class="day-tabs" id="dayTabs"></div>
+          <span class="week-label" id="weekLabel"></span>
+          <button class="week-arrow" id="weekNext" title="Next week" aria-label="Next week">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
+          </button>
+        </div>
+        <div class="schedule-pane" id="schedulePane">
+          <div class="day-card" id="dayCard"></div>
+        </div>
+        <div class="week-scroll" id="weekGrid"></div>
+      </div>
+
+      <!-- ============ SUBJECTS ============ -->
+      <div class="view" id="view-subjects">
+        <div class="subject-grid"></div>
+      </div>
+
+      <!-- ============ CALENDAR ============ -->
+      <div class="view" id="view-calendar">
+        <div class="cal-layout">
+          <div class="cal-col-main">
+            <div class="card cal-card" id="calCard">
+              <div class="cal-head">
+                <div class="cal-title" id="calTitle">—</div>
+                <div class="cal-nav">
+                  <button id="calPrev"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg></button>
+                  <button id="calNext"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg></button>
+                </div>
+              </div>
+              <div class="cal-grid" id="calGrid"></div>
+            </div>
+          </div>
+
+          <div class="cal-col-side">
+            <div class="section-title" id="calEventsTitle" data-i18n="upcoming">Предстоящи събития</div>
+            <div class="card" id="calEvents"></div>
+
+            <div class="section-title" data-i18n="nav_schedule">Разписание</div>
+            <div class="card" id="calSchedule"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ============ GRADES ============ -->
+      <div class="view" id="view-grades">
+        <div class="card summary">
+          <div>
+            <div class="summary-label" data-i18n="grades_avg_label">Среден успех · II срок</div>
+            <div class="summary-value">—</div>
+          </div>
+          <div class="summary-badge">—</div>
+        </div>
+
+        <div class="card" id="gradeList"></div>
+      </div>
+
+      <!-- ============ AI ============ -->
+      <div class="view" id="view-ai">
+        <div class="card chat">
+          <div class="chat-messages" id="chatMessages"></div>
+          <form class="chat-input" id="chatForm">
+            <input type="text" id="chatInput" data-i18n-ph="ai_placeholder" placeholder="Напиши съобщение..." autocomplete="off" />
+            <button class="send-btn" type="submit" title="Send">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
+            </button>
+          </form>
+        </div>
+      </div>
+
+      <!-- ============ SETTINGS ============ -->
+      <div class="view" id="view-settings">
+        <div class="card settings-card profile-card">
+          <div class="avatar big">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21v-1a7 7 0 0 1 14 0v1"/></svg>
+          </div>
+          <div class="set-text">
+            <div class="set-title" data-i18n="student_name">Иван Петров</div>
+            <div class="set-sub" data-i18n="grade">11 А клас · НПМГ</div>
+          </div>
+          <button class="ghost-btn" id="editProfile" data-i18n="edit">Редактирай</button>
+        </div>
+
+        <div class="section-title" data-i18n="set_notifications">Известия</div>
+        <div class="card settings-card">
+          <div class="set-row">
+            <div class="set-text">
+              <div class="set-title" data-i18n="set_tasks_notif">Известия за задачи</div>
+              <div class="set-sub" data-i18n="set_tasks_notif_sub">Напомняне преди крайния срок</div>
+            </div>
+            <div class="switch on"></div>
+          </div>
+          <div class="set-row">
+            <div class="set-text">
+              <div class="set-title" data-i18n="set_class_notif">Напомняния за часове</div>
+              <div class="set-sub" data-i18n="set_class_notif_sub">15 минути преди началото</div>
+            </div>
+            <div class="switch on"></div>
+          </div>
+        </div>
+
+        <div class="section-title" data-i18n="set_app">Приложение</div>
+        <div class="card settings-card">
+          <div class="set-row">
+            <div class="set-text">
+              <div class="set-title" data-i18n="set_language">Език</div>
+              <div class="set-sub" data-i18n="set_language_sub">Език на интерфейса</div>
+            </div>
+            <div class="lang-seg" id="langSeg">
+              <button data-lang="bg" class="active">БГ</button>
+              <button data-lang="en">EN</button>
+              <button data-lang="zh">中文</button>
+            </div>
+          </div>
+          <div class="set-row">
+            <div class="set-text">
+              <div class="set-title" data-i18n="set_dark">Тъмна тема</div>
+              <div class="set-sub" data-i18n="set_dark_sub">Използвай тъмен интерфейс</div>
+            </div>
+            <div class="switch on" id="themeSwitch"></div>
+          </div>
+          <div class="set-row">
+            <div class="set-text">
+              <div class="set-title" data-i18n="set_sound">Звуци</div>
+              <div class="set-sub" data-i18n="set_sound_sub">Звук при изпълнена задача</div>
+            </div>
+            <div class="switch"></div>
+          </div>
+          <div class="set-row">
+            <div class="set-text">
+              <div class="set-title" data-i18n="set_sync">Синхронизация с училищен дневник</div>
+              <div class="set-sub" data-i18n="set_sync_sub">Автоматично обновяване на оценки</div>
+            </div>
+            <div class="switch on"></div>
+          </div>
+        </div>
+      </div>
+
+    </section>
+  </main>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+/* ================== i18n ================== */
+const I18N = {
+  bg: {
+    appName:'Училище', appSub:'Ученически дневник',
+    nav_tasks:'Задачи', nav_schedule:'Разписание', nav_subjects:'Предмети', nav_calendar:'Календар', nav_grades:'Оценки', nav_ai:'AI', nav_settings:'Настройки',
+    term:'II срок · 2025/2026', add:'Добави', menu:'Меню',
+    filter_all:'Всички', filter_homework:'Домашни', filter_tests:'Контролни', filter_projects:'Проекти', filter_done:'Изпълнени',
+    filter_today:'Днес', filter_week:'Тази седмица',
+    f_type:'Тип', type_homework:'Домашно', type_test:'Контролно', type_project:'Проект',
+
+    subj_math:'Математика', subj_bel:'БЕЛ', subj_eng:'Английски', subj_phys:'Физика', subj_hist:'История', subj_bio:'Биология', subj_info:'Информатика', subj_chem:'Химия', subj_geo:'География', subj_mus:'Музика', subj_pe:'ФВС',
+    avg_short:'среден успех', upcoming:'Предстоящи събития',
+    empty_subjects:'Няма предмети', empty_grades:'Няма оценки', empty_chat:'Започни разговор с AI помощника', no_subjects:'Първо добави предмет',
+
+    no_events:'Няма събития за този ден', no_classes:'Няма часове',
+    grades_avg_label:'Среден успех · II срок', grades_excellent:'Отличен',
+    ai_intro:'Здравей, Иван! Аз съм твоят AI помощник. Мога да ти обяснявам уроци, да решавам задачи или да ти правя план за учене. С какво да започнем?',
+    ai_user:'Можеш ли да ми помогнеш с изпита по история?',
+    ai_reply:'Разбира се! Изпитът е за Възраждането. Нека започнем с ключовите дати и личности — ще ти дам кратък списък, а после ще те изпитам. Готов ли си?',
+    ai_placeholder:'Напиши съобщение...',
+    set_notifications:'Известия', set_tasks_notif:'Известия за задачи', set_tasks_notif_sub:'Напомняне преди крайния срок',
+    set_class_notif:'Напомняния за часове', set_class_notif_sub:'15 минути преди началото',
+    set_app:'Приложение', set_dark:'Тъмна тема', set_dark_sub:'Използвай тъмен интерфейс',
+    set_sound:'Звуци', set_sound_sub:'Звук при изпълнена задача',
+    set_sync:'Синхронизация с училищен дневник', set_sync_sub:'Автоматично обновяване на оценки',
+    set_language:'Език', set_language_sub:'Език на интерфейса',
+    edit:'Редактирай', grade:'Клас',
+    student_name:'Ученик',
+    teach_math:'г-жа Иванова', teach_bel:'г-жа Петрова', teach_eng:'г-н Стоянов', teach_hist:'г-жа Димитрова',
+    teach_bio:'г-жа Колева', teach_phys:'г-н Георгиев', teach_info:'г-н Тодоров', teach_chem:'г-жа Маринова',
+    teach_geo:'г-н Костов', teach_mus:'г-жа Ангелова', teach_pe:'г-н Павлов',
+    act_done:'Маркирай като готово', act_undone:'Маркирай като незавършено', act_edit:'Редактирай',
+    act_delete:'Изтрий', act_duplicate:'Дублирай', act_edit_grade:'Редактирай оценката',
+    act_copy:'Копирай', act_clear_chat:'Изчисти разговора', toast_copied:'Копирано',
+    act_new_lesson:'Нов час', act_new_event:'Ново събитие', act_new_task:'Нова задача',
+    new_task:'Нова задача', new_event:'Ново събитие', new_grade:'Нова оценка', new_subject:'Нов предмет', new_lesson:'Нов час',
+    f_title:'Заглавие', f_title_ph:'Напр. Домашно по математика', f_subject:'Предмет', f_group:'Тип',
+    group_school:'Училищен', group_club:'Клуб', group_course:'Курс',
+    no_subjects_in_group:'Няма предмети от този тип',
+    f_when:'Кога',
+    f_today:'Днес', f_week:'Тази седмица', f_due:'Краен срок', f_due_ph:'Напр. Утре, 23:59',
+    f_date:'Дата', f_time:'Час', f_place:'Място', f_grade:'Оценка', f_name:'Име', f_teacher:'Учител',
+    f_class:'Клас', f_room:'Стая', f_start:'Начало', f_end:'Край', f_color:'Цвят',
+    save:'Запази', cancel:'Отказ', none:'Без предмет', untitled:'Без заглавие',
+    pick_date:'Избери дата', pick_time:'Избери час', pick_none:'Не е избрано', pick_clear:'Изчисти',
+    toast_saved:'Запазено', toast_deleted:'Изтрито', empty_tasks:'Няма задачи',
+    due_today:'Днес', due_tomorrow:'Утре', due_yesterday:'Вчера', due_overdue:'Просрочено',
+    act_prev_week:'Предишна седмица', act_next_week:'Следваща седмица', act_this_week:'Текущ ден',
+    act_prev_month:'Предишен месец', act_next_month:'Следващ месец', act_today:'Днес',
+    week_label:'Седмица',
+    act_finish:'Завършено от мен', act_unfinish:'Маркирай като незавършено',
+    act_complete:'Напълно завършено', act_reopen:'Върни в задачите', status_done:'Приключено',
+    toast_reopened:'Върнато в задачите', toast_completed:'Отбелязано като напълно завършено',
+    g_excellent:'Отличен', g_verygood:'Много добър', g_good:'Добър', acc_profile:'Профил',
+    ai_r_exam:'Фокус върху Възраждането: дати, личности, събития. Искаш ли 5 въпроса за проверка?',
+    ai_r_plan:'План: 25 мин четене, 10 мин задачи, 5 мин преглед. Да го направя ли за тази седмица?',
+    ai_r_math:'Прати задачата и ще я реша стъпка по стъпка с обяснение.',
+    ai_r_default:'Разбирам. Мога да обясня урок, да реша задача или да направя план за учене.',
+    dow_0:'Пон',dow_1:'Вт',dow_2:'Ср',dow_3:'Чт',dow_4:'Пет',dow_5:'Съб',dow_6:'Нед',
+    wd_0:'Пн',wd_1:'Вт',wd_2:'Ср',wd_3:'Чт',wd_4:'Пт',wd_5:'Сб',wd_6:'Нд',
+    mon_0:'януари',mon_1:'февруари',mon_2:'март',mon_3:'април',mon_4:'май',mon_5:'юни',mon_6:'юли',mon_7:'август',mon_8:'септември',mon_9:'октомври',mon_10:'ноември',mon_11:'декември'
+  },
+  en: {
+    appName:'School', appSub:'Student Diary',
+    nav_tasks:'Tasks', nav_schedule:'Schedule', nav_subjects:'Subjects', nav_calendar:'Calendar', nav_grades:'Grades', nav_ai:'AI', nav_settings:'Settings',
+    term:'Term II · 2025/2026', add:'Add', menu:'Menu',
+    filter_all:'All', filter_homework:'Homework', filter_tests:'Tests', filter_projects:'Projects', filter_done:'Done',
+    filter_today:'Today', filter_week:'This week',
+    f_type:'Type', type_homework:'Homework', type_test:'Test', type_project:'Project',
+
+    subj_math:'Mathematics', subj_bel:'Bulgarian', subj_eng:'English', subj_phys:'Physics', subj_hist:'History', subj_bio:'Biology', subj_info:'Computer Science', subj_chem:'Chemistry', subj_geo:'Geography', subj_mus:'Music', subj_pe:'PE',
+    avg_short:'average', upcoming:'Upcoming events',
+    empty_subjects:'No subjects yet', empty_grades:'No grades yet', empty_chat:'Start a conversation with the AI assistant', no_subjects:'Add a subject first',
+
+    no_events:'No events on this day', no_classes:'No classes',
+    grades_avg_label:'Average · Term II', grades_excellent:'Excellent',
+    ai_intro:'Hi Ivan! I am your AI assistant. I can explain lessons, solve problems, or help you plan your study. Where shall we start?',
+    ai_user:'Can you help me with the history exam?',
+    ai_reply:'Of course! The exam is on the Revival period. Let us start with the key dates and figures — I will give you a short list, then quiz you. Ready?',
+    ai_placeholder:'Type a message...',
+    set_notifications:'Notifications', set_tasks_notif:'Task notifications', set_tasks_notif_sub:'Reminder before the deadline',
+    set_class_notif:'Class reminders', set_class_notif_sub:'15 minutes before start',
+    set_app:'Application', set_dark:'Dark theme', set_dark_sub:'Use dark interface',
+    set_sound:'Sounds', set_sound_sub:'Sound when a task is done',
+    set_sync:'Sync with school diary', set_sync_sub:'Auto-update grades',
+    set_language:'Language', set_language_sub:'Interface language',
+    edit:'Edit', grade:'Class',
+    student_name:'Student',
+    teach_math:'Ms. Ivanova', teach_bel:'Ms. Petrova', teach_eng:'Mr. Stoyanov', teach_hist:'Ms. Dimitrova',
+    teach_bio:'Ms. Koleva', teach_phys:'Mr. Georgiev', teach_info:'Mr. Todorov', teach_chem:'Ms. Marinova',
+    teach_geo:'Mr. Kostov', teach_mus:'Ms. Angelova', teach_pe:'Mr. Pavlov',
+    act_done:'Mark as done', act_undone:'Mark as not done', act_edit:'Edit',
+    act_delete:'Delete', act_duplicate:'Duplicate', act_edit_grade:'Edit grade',
+    act_copy:'Copy', act_clear_chat:'Clear conversation', toast_copied:'Copied',
+    act_new_lesson:'New lesson', act_new_event:'New event', act_new_task:'New task',
+    new_task:'New task', new_event:'New event', new_grade:'New grade', new_subject:'New subject', new_lesson:'New lesson',
+    f_title:'Title', f_title_ph:'e.g. Math homework', f_subject:'Subject', f_group:'Type',
+    group_school:'School', group_club:'Club', group_course:'Course',
+    no_subjects_in_group:'No subjects of this type',
+    f_when:'When',
+    f_today:'Today', f_week:'This week', f_due:'Due', f_due_ph:'e.g. Tomorrow, 23:59',
+    f_date:'Date', f_time:'Time', f_place:'Place', f_grade:'Grade', f_name:'Name', f_teacher:'Teacher',
+    f_class:'Class', f_room:'Room', f_start:'Start', f_end:'End', f_color:'Colour',
+    save:'Save', cancel:'Cancel', none:'No subject', untitled:'Untitled',
+    pick_date:'Select date', pick_time:'Select time', pick_none:'Not selected', pick_clear:'Clear',
+    toast_saved:'Saved', toast_deleted:'Deleted', empty_tasks:'No tasks yet',
+    due_today:'Today', due_tomorrow:'Tomorrow', due_yesterday:'Yesterday', due_overdue:'Overdue',
+    act_prev_week:'Previous week', act_next_week:'Next week', act_this_week:'Current day',
+    act_prev_month:'Previous month', act_next_month:'Next month', act_today:'Today',
+    week_label:'Week',
+    act_finish:'Finished by me', act_unfinish:'Mark as unfinished',
+    act_complete:'Finished completely', act_reopen:'Reopen task', status_done:'Completed',
+    toast_reopened:'Reopened', toast_completed:'Marked as finished completely',
+    g_excellent:'Excellent', g_verygood:'Very good', g_good:'Good', acc_profile:'Profile',
+    ai_r_exam:'Focus on the Revival period: dates, people, events. Want 5 quick check questions?',
+    ai_r_plan:'Plan: 25 min reading, 10 min exercises, 5 min recap. Shall I set it for this week?',
+    ai_r_math:'Send me the task and I will solve it step by step with an explanation.',
+    ai_r_default:'Got it. I can explain a lesson, solve a task, or build a study plan.',
+    dow_0:'Mon',dow_1:'Tue',dow_2:'Wed',dow_3:'Thu',dow_4:'Fri',dow_5:'Sat',dow_6:'Sun',
+    wd_0:'Mo',wd_1:'Tu',wd_2:'We',wd_3:'Th',wd_4:'Fr',wd_5:'Sa',wd_6:'Su',
+    mon_0:'January',mon_1:'February',mon_2:'March',mon_3:'April',mon_4:'May',mon_5:'June',mon_6:'July',mon_7:'August',mon_8:'September',mon_9:'October',mon_10:'November',mon_11:'December'
+  },
+  zh: {
+    appName:'学校', appSub:'学生日记',
+    nav_tasks:'任务', nav_schedule:'课程表', nav_subjects:'科目', nav_calendar:'日历', nav_grades:'成绩', nav_ai:'AI', nav_settings:'设置',
+    term:'第二学期 · 2025/2026', add:'添加', menu:'菜单',
+    filter_all:'全部', filter_homework:'作业', filter_tests:'测验', filter_projects:'项目', filter_done:'已完成',
+    filter_today:'今天', filter_week:'本周',
+    f_type:'类型', type_homework:'作业', type_test:'测验', type_project:'项目',
+
+    subj_math:'数学', subj_bel:'保加利亚语', subj_eng:'英语', subj_phys:'物理', subj_hist:'历史', subj_bio:'生物', subj_info:'信息学', subj_chem:'化学', subj_geo:'地理', subj_mus:'音乐', subj_pe:'体育',
+    avg_short:'平均分', upcoming:'即将到来的事件',
+    empty_subjects:'暂无科目', empty_grades:'暂无成绩', empty_chat:'与AI助手开始对话', no_subjects:'请先添加科目',
+
+    no_events:'这一天没有事件', no_classes:'今天没有课',
+    grades_avg_label:'平均分 · 第二学期', grades_excellent:'优秀',
+    ai_intro:'你好，伊万！我是你的AI助手。我可以讲解课程、解题或帮你制定学习计划。我们从哪里开始？',
+    ai_user:'你能帮我准备历史考试吗？',
+    ai_reply:'当然！考试内容是复兴时期。我们先从关键日期和人物开始——我给你一个简短列表，然后考考你。准备好了吗？',
+    ai_placeholder:'输入消息...',
+    set_notifications:'通知', set_tasks_notif:'任务通知', set_tasks_notif_sub:'截止日期前提醒',
+    set_class_notif:'上课提醒', set_class_notif_sub:'开始前15分钟',
+    set_app:'应用', set_dark:'深色主题', set_dark_sub:'使用深色界面',
+    set_sound:'声音', set_sound_sub:'完成任务时播放声音',
+    set_sync:'与学校日记同步', set_sync_sub:'自动更新成绩',
+    set_language:'语言', set_language_sub:'界面语言',
+    edit:'编辑', grade:'班级',
+    student_name:'学生',
+    teach_math:'伊万诺娃老师', teach_bel:'彼得罗娃老师', teach_eng:'斯托扬诺夫老师', teach_hist:'迪米特罗娃老师',
+    teach_bio:'科列娃老师', teach_phys:'格奥尔基耶夫老师', teach_info:'托多罗夫老师', teach_chem:'马里诺娃老师',
+    teach_geo:'科斯托夫老师', teach_mus:'安格洛娃老师', teach_pe:'帕夫洛夫老师',
+    act_done:'标记为已完成', act_undone:'标记为未完成', act_edit:'编辑',
+    act_delete:'删除', act_duplicate:'复制', act_edit_grade:'编辑成绩',
+    act_copy:'复制文本', act_clear_chat:'清除对话', toast_copied:'已复制',
+    act_new_lesson:'添加课程', act_new_event:'新建事件', act_new_task:'新建任务',
+    new_task:'新建任务', new_event:'新建事件', new_grade:'新成绩', new_subject:'新科目', new_lesson:'新课程',
+    f_title:'标题', f_title_ph:'例如：数学作业', f_subject:'科目', f_group:'类型',
+    group_school:'学校', group_club:'社团', group_course:'课程',
+    no_subjects_in_group:'此类型下没有科目',
+    f_when:'时间范围',
+    f_today:'今天', f_week:'本周', f_due:'截止', f_due_ph:'例如：明天 23:59',
+    f_date:'日期', f_time:'时间', f_place:'地点', f_grade:'成绩', f_name:'名称', f_teacher:'老师',
+    f_class:'班级', f_room:'教室', f_start:'开始', f_end:'结束', f_color:'颜色',
+    save:'保存', cancel:'取消', none:'无科目', untitled:'未命名',
+    pick_date:'选择日期', pick_time:'选择时间', pick_none:'未选择', pick_clear:'清除',
+    toast_saved:'已保存', toast_deleted:'已删除', empty_tasks:'暂无任务',
+    due_today:'今天', due_tomorrow:'明天', due_yesterday:'昨天', due_overdue:'已逾期',
+    act_prev_week:'上一周', act_next_week:'下一周', act_this_week:'当天',
+    act_prev_month:'上个月', act_next_month:'下个月', act_today:'今天',
+    week_label:'周',
+    act_finish:'我已完成', act_unfinish:'标记为未完成',
+    act_complete:'完全完成', act_reopen:'重新打开任务', status_done:'已完成',
+    toast_reopened:'已重新打开', toast_completed:'已标记为完全完成',
+    g_excellent:'优秀', g_verygood:'良好', g_good:'中等', acc_profile:'个人资料',
+    ai_r_exam:'重点复习复兴时期：日期、人物、事件。要不要来 5 道检查题？',
+    ai_r_plan:'计划：25 分钟阅读，10 分钟练习，5 分钟回顾。要我安排到本周吗？',
+    ai_r_math:'把题目发给我，我会一步步解答并解释。',
+    ai_r_default:'明白。我可以讲解课程、解题或制定学习计划。',
+    dow_0:'周一',dow_1:'周二',dow_2:'周三',dow_3:'周四',dow_4:'周五',dow_5:'周六',dow_6:'周日',
+    wd_0:'一',wd_1:'二',wd_2:'三',wd_3:'四',wd_4:'五',wd_5:'六',wd_6:'日',
+    mon_0:'1月',mon_1:'2月',mon_2:'3月',mon_3:'4月',mon_4:'5月',mon_5:'6月',mon_6:'7月',mon_7:'8月',mon_8:'9月',mon_9:'10月',mon_10:'11月',mon_11:'12月'
+  }
+};
+
+/* ================== STATE ================== */
+const STORE_KEY = 'schoolDiary.v8';
+let state = null;
+
+function isoLocal(d){
+  const m = String(d.getMonth() + 1).padStart(2, '0');
+  const day = String(d.getDate()).padStart(2, '0');
+  return d.getFullYear() + '-' + m + '-' + day;
+}
+function addDays(n){ const d = new Date(); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() + n); return d; }
+
+function seedState(){
+  return {
+    lang: 'en',
+    dark: true,
+    view: 'tasks',
+    flags: { tasks: true, classes: true, sound: false, sync: true },
+    profile: { name: '', cls: '' },
+    tasks: [],
+    subjects: [],
+    schedule: [[], [], [], [], [], [], []],
+    events: [],
+    chat: []
+  };
+}
+
+function loadState(){
+  try{
+    const raw = localStorage.getItem(STORE_KEY);
+    const parsed = raw ? JSON.parse(raw) : null;
+    state = parsed && parsed.tasks && parsed.subjects ? parsed : seedState();
+  }catch(e){ state = seedState(); }
+  if(!state.flags) state.flags = { tasks: true, classes: true, sound: false, sync: true };
+  if(!state.profile) state.profile = { name: '', cls: '' };
+  if(!state.chat) state.chat = [];
+  if(!state.view) state.view = 'tasks';
+  (state.tasks || []).forEach(t => {
+    if(!t.date){
+      t.date = isoLocal(addDays(t.when === 'today' ? 0 : 3));
+    }
+    if(t.time === undefined) t.time = '';
+    if(t.checked === undefined) t.checked = !!t.done;
+    if(!t.type) t.type = 'homework';
+    delete t.when; delete t.dueKey; delete t.due; delete t.soon;
+  });
+  (state.subjects || []).forEach(s => {
+    if(!s.group) s.group = 'school';
+  });
+}
+function save(){
+  try{ localStorage.setItem(STORE_KEY, JSON.stringify(state)); }catch(e){}
+}
+loadState();
+
+/* ---------- shared helpers ---------- */
+function esc(s){
+  return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+let _uidSeq = 0;
+function uid(prefix){
+  _uidSeq++;
+  return (prefix || 'id') + '_' + Date.now().toString(36) + '_' + _uidSeq;
+}
+function subjectColor(id){
+  if(!id) return '#7d7d7d';
+  const s = (state.subjects || []).find(v => v.id === id);
+  return (s && s.color) || (typeof subjectColors !== 'undefined' && subjectColors[id]) || '#7d7d7d';
+}
+function subjectLabel(id, dict){
+  if(!id) return '';
+  const s = (state.subjects || []).find(v => v.id === id);
+  if(s && s.name) return s.name;
+  const key = 'subj_' + id;
+  if(dict && dict[key]) return dict[key];
+  if(I18N.en && I18N.en[key]) return I18N.en[key];
+  return id;
+}
+function clockSvg(){
+  return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 16 14"/></svg>';
+}
+/* Accepts "f4560a", "#f4560a", "af0" or "AF0" → returns "#rrggbb" (or fallback). */
+function normalizeHex(v, fallback){
+  let s = String(v == null ? '' : v).trim().replace(/^#/, '').toLowerCase();
+  if(/^[0-9a-f]{3}$/.test(s)) s = s[0] + s[0] + s[1] + s[1] + s[2] + s[2];
+  if(/^[0-9a-f]{6}$/.test(s)) return '#' + s;
+  return fallback;
+}
+function fmtDate(iso, dict){
+  const d = new Date(iso + 'T00:00:00');
+  if(isNaN(d.getTime())) return iso;
+  return d.getDate() + ' ' + dict['mon_' + d.getMonth()];
+}
+function daysFromToday(iso){
+  if(!iso) return 0;
+  const today = new Date(); today.setHours(0, 0, 0, 0);
+  const d = new Date(iso + 'T00:00:00');
+  if(isNaN(d.getTime())) return 0;
+  return Math.round((d.getTime() - today.getTime()) / 86400000);
+}
+function taskWhen(t){
+  if(!t || !t.date) return 'today';
+  const diff = daysFromToday(t.date);
+  if(diff <= 0) return 'today';
+  if(diff <= 7) return 'week';
+  return 'later';
+}
+
+let currentLang = state.lang || 'en';
+let currentView = 'tasks';
+let dark = state.dark !== false;
+let calDate = new Date();
+let selectedDate = isoLocal(new Date());
+
+/* ================== ELEMENTS ================== */
+const sidebar = document.getElementById('sidebar');
+const backdrop = document.getElementById('backdrop');
+const menuBtn = document.getElementById('menuBtn');
+const viewTitle = document.getElementById('viewTitle');
+const navItems = document.querySelectorAll('.nav-item, .setup-btn');
+const views = document.querySelectorAll('.view');
+const themeSwitch = document.getElementById('themeSwitch');
+
+/* ================== SIDEBAR ================== */
+function isMobile(){ return window.matchMedia('(max-width:820px)').matches; }
+function toggleSidebar(){
+  if(isMobile()){
+    sidebar.classList.toggle('open');
+    backdrop.classList.toggle('show', sidebar.classList.contains('open'));
+  } else {
+    sidebar.classList.toggle('collapsed');
+    if(state){
+      state.collapsed = sidebar.classList.contains('collapsed');
+      save();
+    }
+  }
+}
+menuBtn.addEventListener('click', toggleSidebar);
+backdrop.addEventListener('click', () => {
+  sidebar.classList.remove('open');
+  backdrop.classList.remove('show');
+});
+window.addEventListener('resize', () => {
+  if(!isMobile()){ sidebar.classList.remove('open'); backdrop.classList.remove('show'); }
+});
+
+/* ================== NAVIGATION ================== */
+function setView(v){
+  currentView = v;
+  state.view = v;
+  save();
+  navItems.forEach(i => i.classList.toggle('active', i.dataset.view === v));
+  views.forEach(view => view.classList.toggle('active', view.id === 'view-' + v));
+  viewTitle.textContent = I18N[currentLang]['nav_' + v] || '';
+  if(v === 'tasks') renderTasks();
+  if(v === 'subjects') renderSubjects();
+  if(v === 'grades') renderGrades();
+  if(v === 'calendar') renderCalendar();
+  if(v === 'schedule') buildSchedule();
+  if(v === 'ai') renderChat();
+  if(isMobile()){ sidebar.classList.remove('open'); backdrop.classList.remove('show'); }
+}
+navItems.forEach(item => item.addEventListener('click', () => {
+  if(item.dataset.view) setView(item.dataset.view);
+}));
+
+/* ================== TOAST ================== */
+let toastTimer;
+function toast(msg){
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => el.classList.remove('show'), 2200);
+}
+document.getElementById('accountBtn').addEventListener('click', () => { if(!suppressed()) openAccountMenu(); });
+document.getElementById('editProfile').addEventListener('click', () => { if(!suppressed()) openProfileForm(); });
+
+/* ================== THEME ================== */
+function applyTheme(){
+  document.documentElement.setAttribute('data-theme', dark ? 'dark' : 'light');
+  themeSwitch.classList.toggle('on', !!dark);
+}
+themeSwitch.addEventListener('click', () => {
+  dark = !dark;
+  state.dark = dark;
+  applyTheme();
+  save();
+});
+
+const flagOrder = ['tasks', 'classes', 'sound', 'sync'];
+document.querySelectorAll('.switch:not(#themeSwitch)').forEach((sw, i) => {
+  const flag = flagOrder[i];
+  if(flag) sw.classList.toggle('on', !!state.flags[flag]);
+  sw.addEventListener('click', () => {
+    sw.classList.toggle('on');
+    if(flag){ state.flags[flag] = sw.classList.contains('on'); save(); }
+  });
+});
+
+/* ================== TASKS ================== */
+let currentFilter = 'all';
+const taskListEl = document.getElementById('taskList');
+
+taskListEl.addEventListener('click', (e) => {
+  if(suppressed()) return;
+  const el = e.target.closest('.task');
+  if(!el) return;
+  const t = state.tasks.find(v => v.id === el.dataset.id);
+  if(!t) return;
+  const dict = I18N[currentLang];
+  if(t.done){
+    t.done = false;
+    t.checked = false;
+    toast(dict.toast_reopened);
+  } else {
+    t.checked = !t.checked;
+  }
+  save();
+  renderTasks();
+});
+
+bindPress(taskListEl, '.task', (el, x, y) => {
+  const t = state.tasks.find(v => v.id === el.dataset.id);
+  if(!t) return;
+  const dict = I18N[currentLang];
+  const items = [];
+  if(t.done){
+    items.push({ icon: ICON.undo, label: dict.act_reopen,
+      action: () => { t.done = false; t.checked = false; save(); renderTasks(); toast(dict.toast_reopened); } });
+  } else {
+    items.push({ icon: t.checked ? ICON.undo : ICON.check, label: t.checked ? dict.act_unfinish : dict.act_finish,
+      action: () => { t.checked = !t.checked; save(); renderTasks(); } });
+    items.push({ icon: ICON.checkCircle, label: dict.act_complete,
+      action: () => { t.done = true; t.checked = true; save(); renderTasks(); toast(dict.toast_completed); } });
+  }
+  items.push({ icon: ICON.edit, label: dict.act_edit, action: () => openTaskForm(t) });
+  items.push({ icon: ICON.copy, label: dict.act_duplicate,
+    action: () => { state.tasks.unshift(Object.assign({}, t, { id: uid('t'), done: false, checked: false })); save(); renderTasks(); } });
+  items.push({ sep: true });
+  items.push({ icon: ICON.trash, label: dict.act_delete, danger: true,
+    action: () => { state.tasks = state.tasks.filter(v => v.id !== t.id); save(); renderTasks(); toast(dict.toast_deleted); } });
+  openCtx(x, y, items, taskTitle(t, dict));
+});
+
+document.querySelectorAll('.chip').forEach(chip => {
+  chip.addEventListener('click', () => {
+    document.querySelectorAll('.chip').forEach(c => c.classList.remove('active'));
+    chip.classList.add('active');
+    currentFilter = chip.dataset.filter;
+    applyFilter(currentFilter);
+  });
+});
+
+function applyFilter(f){
+  document.querySelectorAll('#taskList .task').forEach(task => {
+    const isDone = task.dataset.done === '1';
+    const type = task.dataset.type || 'homework';
+    let show = true;
+    if(f === 'done') show = isDone;
+    else if(f === 'all') show = !isDone;
+    else show = !isDone && type === f;   /* homework | test | project */
+    task.style.display = show ? '' : 'none';
+  });
+}
+
+/* Show a scrollbar only while the user is actively scrolling */
+function watchScrollbar(el){
+  if(!el || el.dataset.sbWatch) return;
+  el.dataset.sbWatch = '1';
+  const born = Date.now();
+  let timer = null;
+  el.addEventListener('scroll', () => {
+    if(Date.now() - born < 150) return;   /* ignore programmatic scroll restore */
+    el.classList.add('scrolling');
+    clearTimeout(timer);
+    timer = setTimeout(() => el.classList.remove('scrolling'), 650);
+  }, {passive:true});
+  el.addEventListener('pointerdown', () => el.classList.remove('scrolling'), {passive:true});
+}
+
+/* ================== SCHEDULE (time-proportional day cards) ================== */
+const PX_PER_HOUR = 96;
+const START_MIN = 0;          // 00:00
+const END_MIN = 24 * 60;      // 24:00
+const VIEW_START_MIN = 7 * 60 + 30;  // day view opens with 07:30 at the top
+const subjectColors = {
+  math:'#0f9d58', bel:'#c2185b', eng:'#1976d2', phys:'#7b1fa2',
+  hist:'#b26a00', bio:'#00897b', info:'#455a64', chem:'#e64a19',
+  geo:'#5d4037', mus:'#ad1457', pe:'#388e3c'
+};
+function dayLessons(i){ return (state.schedule && state.schedule[i]) || []; }
+function toMin(t){ const [h,m] = t.split(':').map(Number); return h*60 + m; }
+function hexToRgba(hex, a){
+  const h = hex.replace('#','');
+  const r = parseInt(h.substring(0,2),16), g = parseInt(h.substring(2,4),16), b = parseInt(h.substring(4,6),16);
+  return `rgba(${r},${g},${b},${a})`;
+}
+function hourLines(){
+  let s = '';
+  for(let h = 0; h <= 24; h++){
+    const top = (h*60 - START_MIN) / 60 * PX_PER_HOUR;
+    s += `<div class="hour-line" style="top:${top}px"></div>`;
+    let tStyle = 'transform:translateY(-50%);';
+    if(h === 0) tStyle = 'transform:none;';
+    if(h === 24) tStyle = 'transform:translateY(-100%);';
+    s += `<div class="hour-label" style="${tStyle}top:${top}px">${String(h).padStart(2,'0')}:00</div>`;
+    if(h < 24){
+      const half = top + PX_PER_HOUR / 2;
+      s += `<div class="hour-line half" style="top:${half}px"></div>`;
+    }
+  }
+  return s;
+}
+function eventBlock(ev, dict, idx){
+  const sm = toMin(ev.s), em = toMin(ev.e);
+  const top = (sm - START_MIN) / 60 * PX_PER_HOUR;
+  const height = Math.max((em - sm) / 60 * PX_PER_HOUR, 22);
+  const color = subjectColor(ev.subj);
+  const bg = hexToRgba(color, .18);
+  return `<div class="evt" data-idx="${idx}" style="top:${top}px;height:${height}px;border-left-color:${color};background:${bg}" title="${esc(subjectLabel(ev.subj, dict))}">
+    <div class="et">${esc(subjectLabel(ev.subj, dict))}</div>
+    <div class="er">${esc(ev.room)} · ${ev.s}–${ev.e}</div>
+  </div>`;
+}
+let currentDayIdx = (new Date().getDay() + 6) % 7;
+let weekMonday = null;
+let dayInitDone = false;
+let schedScrollMin = null;   // time currently at the top; kept across day changes
+
+function getWeekMonday(){
+  const now = new Date();
+  const dow = (now.getDay() + 6) % 7;
+  const monday = new Date(now);
+  monday.setDate(now.getDate() - dow);
+  monday.setHours(0,0,0,0);
+  return monday;
+}
+
+function buildDayTabs(dict, monday, now){
+  const tabs = document.getElementById('dayTabs');
+  if(!tabs) return;
+  let html = '';
+  for(let i = 0; i < 7; i++){
+    const d = new Date(monday);
+    d.setDate(monday.getDate() + i);
+    const isToday = d.toDateString() === now.toDateString();
+    const hasEvents = eventsOn(isoLocal(d)).length > 0;   /* dot = calendar event, not lesson */
+    html += `<button class="day-tab${i === currentDayIdx ? ' active' : ''}${isToday ? ' today' : ''}" data-day="${i}" aria-label="${dict['dow_'+i]}">
+      <span class="dn">${d.getDate()}</span>
+      <span class="wd">${dict['wd_'+i]}</span>
+      <span class="tab-dot" style="opacity:${hasEvents ? 1 : 0}"></span>
+    </button>`;
+  }
+  tabs.innerHTML = html;
+
+  const active = tabs.querySelector('.day-tab.active');
+  if(active && active.scrollIntoView) active.scrollIntoView({block:'nearest', inline:'center'});
+
+  const desktopWeek = window.matchMedia('(min-width:900px)').matches;
+  tabs.querySelectorAll('.day-tab').forEach(btn => {
+    btn.addEventListener('click', () => {
+      if(desktopWeek) return;           /* all 7 days are visible — nothing to select */
+      if(suppressed()) return;          /* a swipe just ended here */
+      const idx = Number(btn.dataset.day);
+      if(idx === currentDayIdx) return;
+      goToDay(idx, idx > currentDayIdx ? 'left' : 'right');
+    });
+  });
+}
+
+function renderDay(anim){
+  const card = document.getElementById('dayCard');
+  if(!card) return;
+  const dict = I18N[currentLang];
+  const now = new Date();
+  const monday = weekMonday || getWeekMonday();
+  const d = new Date(monday);
+  d.setDate(monday.getDate() + currentDayIdx);
+  const isToday = d.toDateString() === now.toDateString();
+  const events = dayLessons(currentDayIdx);
+  const trackH = (END_MIN - START_MIN) / 60 * PX_PER_HOUR;
+
+  /* timeline is always rendered; an empty day additionally shows the
+     classic centred "No classes" note over it */
+  const note = events.length ? '' : `<div class="day-empty-float"><span>${esc(dict.no_classes)}</span></div>`;
+  const body = `${note}<div class="day-track" style="height:${trackH}px">${hourLines()}${events.map((ev, i) => eventBlock(ev, dict, i)).join('')}</div>`;
+
+  card.className = 'day-card';
+  card.innerHTML =
+    `<div class="day-card-head${isToday ? ' today' : ''}">` +
+      `<span class="dow">${dict['dow_'+currentDayIdx]}</span>` +
+      `<span class="date">${d.getDate()}.${String(d.getMonth()+1).padStart(2,'0')}.${d.getFullYear()}</span>` +
+    `</div>` +
+    `<div class="day-body">${body}</div>`;
+
+  if(anim){
+    void card.offsetWidth;
+    card.classList.add('slide-' + anim);
+  }
+
+  const bodyEl = card.querySelector('.day-body');
+  if(bodyEl){
+    const keepMin = (schedScrollMin == null) ? VIEW_START_MIN : schedScrollMin;
+    bodyEl.scrollTop = Math.max(0, (keepMin - START_MIN) / 60 * PX_PER_HOUR);
+    bodyEl.addEventListener('scroll', () => {
+      if(bodyEl.scrollHeight <= bodyEl.clientHeight + 1) return;
+      schedScrollMin = START_MIN + (bodyEl.scrollTop / PX_PER_HOUR) * 60;
+    }, {passive:true});
+    watchScrollbar(bodyEl);
+  }
+
+  buildDayTabs(dict, monday, now);
+}
+
+/* ================== WEEK GRID (desktop) ================== */
+function weekEventBlock(ev, dict, idx){
+  const sm = toMin(ev.s), em = toMin(ev.e);
+  const top = (sm - START_MIN) / 60 * PX_PER_HOUR;
+  const height = Math.max((em - sm) / 60 * PX_PER_HOUR, 18);
+  const color = subjectColor(ev.subj);
+  const label = subjectLabel(ev.subj, dict);
+  const full = label + ' · ' + ev.s + '–' + ev.e + (ev.room ? ' · ' + ev.room : '');
+  return '<div class="wk-ev" data-idx="' + idx + '" style="top:' + top + 'px;height:' + height + 'px;border-left-color:' + color + ';background:' + hexToRgba(color, .18) + '" title="' + esc(full) + '">' +
+    '<div class="et">' + esc(label) + '</div>' +
+    '<div class="er">' + esc(ev.room || '') + '</div></div>';
+}
+
+function renderWeek(anim){
+  const wrap = document.getElementById('weekGrid');
+  if(!wrap) return;
+  const dict = I18N[currentLang];
+  const now = new Date();
+  const monday = weekMonday || getWeekMonday();
+  const trackH = (END_MIN - START_MIN) / 60 * PX_PER_HOUR;
+
+  /* header row — date on top, weekday below, per column */
+  let head = '<div class="wk-headcell" style="background:transparent;border-bottom-color:transparent"></div>';
+  for(let i = 0; i < 7; i++){
+    const d = new Date(monday);
+    d.setDate(monday.getDate() + i);
+    const isToday = d.toDateString() === now.toDateString();
+    head += '<div class="wk-headcell' + (isToday ? ' today' : '') + '" data-day="' + i + '">' +
+      '<span class="wk-date">' + d.getDate() + '</span>' +
+      '<span class="wk-dow">' + esc(dict['wd_' + i]) + '</span></div>';
+  }
+
+  /* hour gutter */
+  let labels = '';
+  for(let h = 0; h <= 24; h++){
+    const top = (h * 60 - START_MIN) / 60 * PX_PER_HOUR;
+    let st = 'transform:translateY(-50%);';
+    if(h === 0) st = 'transform:none;';
+    if(h === 24) st = 'transform:translateY(-100%);';
+    labels += '<div class="hour-label" style="' + st + 'top:' + top + 'px">' + String(h).padStart(2, '0') + ':00</div>';
+  }
+
+  /* seven day columns sharing one scroll */
+  let cols = '';
+  for(let i = 0; i < 7; i++){
+    const evs = dayLessons(i);
+    let inner = '';
+    for(let h = 0; h <= 24; h++){
+      const top = (h * 60 - START_MIN) / 60 * PX_PER_HOUR;
+      inner += '<div class="wk-line" style="top:' + top + 'px"></div>';
+      if(h < 24) inner += '<div class="wk-line half" style="top:' + (top + PX_PER_HOUR / 2) + 'px"></div>';
+    }
+    inner += evs.map((ev, idx) => weekEventBlock(ev, dict, idx)).join('');
+    cols += '<div class="wk-col" data-day="' + i + '"><div class="wk-track" style="height:' + trackH + 'px">' + inner + '</div></div>';
+  }
+
+  wrap.innerHTML = '<div class="wk-grid">' + head +
+    '<div class="wk-labels" style="height:' + trackH + 'px">' + labels + '</div>' +
+    cols + '</div>';
+
+  const lbl = document.getElementById('weekLabel');
+  if(lbl) lbl.textContent = weekRangeLabel();
+
+  const keepMin = (schedScrollMin == null) ? VIEW_START_MIN : schedScrollMin;
+  wrap.scrollTop = Math.max(0, (keepMin - START_MIN) / 60 * PX_PER_HOUR);
+
+  const grid = wrap.querySelector('.wk-grid');
+  if(grid && anim){
+    void grid.offsetWidth;   /* remove → reflow → add, so it replays every time */
+    grid.classList.add(anim === 'left' ? 'wk-slide-left' : 'wk-slide-right');
+  }
+
+  attachWeekGridScroll();
+  attachWeekGridPress();
+}
+
+function attachWeekGridScroll(){
+  const wrap = document.getElementById('weekGrid');
+  if(!wrap || wrap.dataset.wkScroll) return;
+  wrap.dataset.wkScroll = '1';
+  wrap.addEventListener('scroll', () => {
+    if(wrap.scrollHeight <= wrap.clientHeight + 1) return;
+    schedScrollMin = START_MIN + (wrap.scrollTop / PX_PER_HOUR) * 60;
+  }, {passive:true});
+  watchScrollbar(wrap);
+}
+
+function attachWeekGridPress(){
+  const wrap = document.getElementById('weekGrid');
+  if(!wrap) return;
+  bindPress(wrap, '.wk-col', (el, x, y, ev) => {
+    const dayIdx = Number(el.dataset.day);
+    const dict = I18N[currentLang];
+    const evtEl = ev && ev.target ? ev.target.closest('.wk-ev') : null;
+    if(evtEl){
+      const idx = Number(evtEl.dataset.idx);
+      const lesson = dayLessons(dayIdx)[idx];
+      if(!lesson) return;
+      openCtx(x, y, [
+        { icon: ICON.edit, label: dict.act_edit, action: () => openLessonForm(dayIdx, lesson) },
+        { icon: ICON.copy, label: dict.act_duplicate, action: () => duplicateLesson(dayIdx, idx) },
+        { sep: true },
+        { icon: ICON.trash, label: dict.act_delete, danger: true, action: () => deleteLesson(dayIdx, idx) }
+      ]);
+    } else {
+      openCtx(x, y, [
+        { icon: ICON.plus, label: dict.act_new_lesson, action: () => openLessonForm(dayIdx, null) }
+      ], dict['dow_' + dayIdx]);
+    }
+  });
+}
+
+function goToDay(idx, anim){
+  currentDayIdx = Math.min(6, Math.max(0, idx));
+  renderDay(anim || 'left');
+}
+
+function buildSchedule(){
+  if(!weekMonday) weekMonday = getWeekMonday();
+  if(!dayInitDone){
+    currentDayIdx = (new Date().getDay() + 6) % 7;
+    dayInitDone = true;
+  }
+  renderDay(null);
+  renderWeek();
+  attachScheduleSwipe();
+  attachSchedulePress();
+  attachWeekPress();
+  attachWeekSwipe();
+}
+
+function shiftWeek(delta){
+  const base = weekMonday || getWeekMonday();
+  const m = new Date(base);
+  m.setDate(m.getDate() + delta * 7);
+  weekMonday = m;
+  renderDay(delta > 0 ? 'left' : 'right');
+  renderWeek(delta > 0 ? 'left' : 'right');
+}
+
+function goToToday(){
+  weekMonday = getWeekMonday();
+  currentDayIdx = (new Date().getDay() + 6) % 7;
+  renderDay('left');
+  renderWeek('left');
+}
+
+function weekRangeLabel(){
+  const dict = I18N[currentLang];
+  const monday = weekMonday || getWeekMonday();
+  const sunday = new Date(monday);
+  sunday.setDate(monday.getDate() + 6);
+  return monday.getDate() + ' ' + dict['mon_' + monday.getMonth()] + ' – ' + sunday.getDate() + ' ' + dict['mon_' + sunday.getMonth()];
+}
+
+function attachWeekPress(){
+  const tabs = document.getElementById('dayTabs');
+  if(!tabs) return;
+  bindPress(tabs, '.day-tab', (el, x, y) => {
+    const dict = I18N[currentLang];
+    openCtx(x, y, [
+      { icon: ICON.left, label: dict.act_prev_week, action: () => shiftWeek(-1) },
+      { icon: ICON.today, label: dict.act_this_week, action: () => goToToday() },
+      { icon: ICON.right, label: dict.act_next_week, action: () => shiftWeek(1) }
+    ], dict.week_label + ' · ' + weekRangeLabel());
+  });
+}
+
+function attachScheduleSwipe(){
+  const pane = document.getElementById('schedulePane');
+  if(!pane || pane.dataset.swipe) return;
+  pane.dataset.swipe = '1';
+
+  function stepDayBy(dx, dy){
+    if(Math.abs(dx) < 50 || Math.abs(dx) < Math.abs(dy) * 1.2) return;
+    if(dx < 0){
+      if(currentDayIdx < 6) goToDay(currentDayIdx + 1, 'left');
+      else { currentDayIdx = 0; shiftWeek(1); }
+    } else {
+      if(currentDayIdx > 0) goToDay(currentDayIdx - 1, 'right');
+      else { currentDayIdx = 6; shiftWeek(-1); }
+    }
+  }
+
+  /* desktop: drag with the left mouse button */
+  let mDown = null;
+  pane.addEventListener('mousedown', (e) => {
+    if(e.button !== 0) return;
+    cancelPress();
+    mDown = { x: e.clientX, y: e.clientY };
+  });
+  window.addEventListener('mouseup', (e) => {
+    if(!mDown) return;
+    const s = mDown;
+    mDown = null;
+    stepDayBy(e.clientX - s.x, e.clientY - s.y);
+  });
+
+  /* desktop: horizontal trackpad / shift+wheel */
+  let wheelLock = 0;
+  pane.addEventListener('wheel', (e) => {
+    if(Math.abs(e.deltaX) <= Math.abs(e.deltaY) * 1.2) return;
+    if(Math.abs(e.deltaX) < 14) return;
+    if(e.cancelable) e.preventDefault();
+    const now = Date.now();
+    if(now < wheelLock) return;
+    wheelLock = now + 340;
+    stepDayBy(e.deltaX, 0);
+  }, {passive:false});
+
+  let startX = 0, startY = 0, tracking = false;
+
+  pane.addEventListener('touchstart', (e) => {
+    if(e.touches.length !== 1) return;
+    startX = e.touches[0].clientX;
+    startY = e.touches[0].clientY;
+    tracking = true;
+  }, {passive:true});
+
+  pane.addEventListener('touchend', (e) => {
+    if(!tracking) return;
+    tracking = false;
+    const t = e.changedTouches[0];
+    const dx = t.clientX - startX;
+    const dy = t.clientY - startY;
+    if(Math.abs(dx) < 50 || Math.abs(dx) < Math.abs(dy) * 1.2) return;
+    if(dx < 0){
+      if(currentDayIdx < 6) goToDay(currentDayIdx + 1, 'left');
+      else { currentDayIdx = 0; shiftWeek(1); }
+    } else {
+      if(currentDayIdx > 0) goToDay(currentDayIdx - 1, 'right');
+      else { currentDayIdx = 6; shiftWeek(-1); }
+    }
+  }, {passive:true});
+}
+
+/* Swiping the weekday strip changes the week (keeps the same weekday).
+   Works with touch and with a mouse drag, and never fires a tab click
+   afterwards because suppressUntil is bumped before shifting. */
+function attachWeekSwipe(){
+  const tabs = document.getElementById('dayTabs');
+  if(!tabs || tabs.dataset.weekSwipe) return;
+  tabs.dataset.weekSwipe = '1';
+
+  /* desktop: horizontal trackpad / shift+wheel shifts the week */
+  let wheelLock = 0;
+  tabs.addEventListener('wheel', (e) => {
+    if(Math.abs(e.deltaX) <= Math.abs(e.deltaY) * 1.2) return;
+    if(Math.abs(e.deltaX) < 14) return;
+    if(e.cancelable) e.preventDefault();
+    const now = Date.now();
+    if(now < wheelLock) return;
+    wheelLock = now + 340;
+    cancelPress();
+    suppressUntil = Date.now() + 320;
+    shiftWeek(e.deltaX < 0 ? 1 : -1);
+  }, {passive:false});
+
+  let start = null;
+
+  const fire = (dx, dy, ev) => {
+    if(Math.abs(dx) < 45 || Math.abs(dx) < Math.abs(dy) * 1.2) return false;
+    if(ev && ev.cancelable) ev.preventDefault();
+    cancelPress();
+    suppressUntil = Date.now() + 320;
+    shiftWeek(dx < 0 ? 1 : -1);
+    return true;
+  };
+
+  tabs.addEventListener('touchstart', (e) => {
+    if(e.touches.length !== 1) return;
+    start = { x: e.touches[0].clientX, y: e.touches[0].clientY };
+  }, {passive:true});
+
+  tabs.addEventListener('touchend', (e) => {
+    if(!start) return;
+    const s = start;
+    start = null;
+    const t = e.changedTouches[0];
+    fire(t.clientX - s.x, t.clientY - s.y, e);
+  }, {passive:false});
+
+  tabs.addEventListener('mousedown', (e) => {
+    if(e.button !== 0) return;
+    start = { x: e.clientX, y: e.clientY };
+  });
+
+  window.addEventListener('mouseup', (e) => {
+    if(!start) return;
+    const s = start;
+    start = null;
+    fire(e.clientX - s.x, e.clientY - s.y, null);
+  });
+}
+
+/* ================== CALENDAR ================== */
+function eventsOn(date){ return state.events.filter(e => e.date === date); }
+
+function calendarMarkup(){
+  const dict = I18N[currentLang];
+  const year = calDate.getFullYear();
+  const month = calDate.getMonth();
+  const startOffset = (new Date(year, month, 1).getDay() + 6) % 7;
+  const daysInMonth = new Date(year, month + 1, 0).getDate();
+  const todayIso = isoLocal(new Date());
+
+  function cell(d){
+    const iso = isoLocal(d);
+    const cls = ['cal-day'];
+    if(d.getMonth() !== month || d.getFullYear() !== year) cls.push('out');
+    if(iso === todayIso) cls.push('today');
+    if(iso === selectedDate) cls.push('selected');
+    const dot = eventsOn(iso).length ? '<span class="dot"></span>' : '';
+    return '<div class="' + cls.join(' ') + '" data-date="' + iso + '">' + d.getDate() + dot + '</div>';
+  }
+
+  let html = '';
+  for(let i = 0; i < 7; i++) html += '<div class="cal-dow">' + dict['wd_' + i] + '</div>';
+  for(let i = startOffset; i > 0; i--) html += cell(new Date(year, month, 1 - i));
+  for(let d = 1; d <= daysInMonth; d++) html += cell(new Date(year, month, d));
+  const tail = (7 - ((startOffset + daysInMonth) % 7)) % 7;
+  for(let i = 1; i <= tail; i++) html += cell(new Date(year, month, daysInMonth + i));
+  return '<div class="cal-inner">' + html + '</div>';
+}
+
+function updateCalTitle(){
+  const el = document.getElementById('calTitle');
+  if(!el) return;
+  const dict = I18N[currentLang];
+  el.textContent = dict['mon_' + calDate.getMonth()] + ' ' + calDate.getFullYear();
+}
+
+/* non-animated paint: first load, language change, month-free redraws */
+function renderCalendar(){
+  updateCalTitle();
+  paintCalendar();
+}
+
+/* ---------------------------------------------------------------
+   Calendar slide — stateless, one element, transform only.
+     1. cancel EVERY animation on #calGrid and its children
+     2. rebuild the month markup in place (one in-flow node)
+     3. force layout, then start a brand-new Animation
+   Step 1 runs before every slide, so the motion is identical on the
+   1st, 2nd, 3rd … consecutive swipe. Opacity is never animated, so the
+   grid can never be left looking greyed out.
+   --------------------------------------------------------------- */
+/* ---------------------------------------------------------------
+   Calendar slide — class-based, explicitly reset before every apply.
+
+   Restart pattern:  remove class  →  force reflow  →  add class.
+   An already-applied class never replays its animation, so the
+   removal + reflow is what makes swipe 2, 3, 4 … animate as well.
+   No opacity is animated, so the grid can never look greyed out.
+   --------------------------------------------------------------- */
+function calGridEl(){ return document.getElementById('calGrid'); }
+
+function calReset(){
+  const stage = calGridEl();
+  if(!stage) return;
+  stage.classList.remove('cal-slide-left', 'cal-slide-right');
+  try{
+    if(typeof stage.getAnimations === 'function'){
+      stage.getAnimations().forEach(function(a){ try{ a.cancel(); }catch(e){} });
+    }
+  }catch(e){}
+  stage.style.transform = '';
+  stage.style.opacity = '';
+  void stage.offsetWidth;          /* force reflow — re-enables the class */
+}
+
+function paintCalendar(){
+  const stage = calGridEl();
+  if(!stage) return;
+  calReset();
+  stage.innerHTML = '<div class="cal-pane">' + calendarMarkup() + '</div>';
+  renderEventList();
+  void stage.offsetWidth;
+}
+
+/* dir: 1 → next month (content enters from the right), -1 → previous */
+function calSlide(dir){
+  const stage = calGridEl();
+  if(!stage) return;
+
+  updateCalTitle();
+  calReset();
+
+  stage.innerHTML = '<div class="cal-pane">' + calendarMarkup() + '</div>';
+  renderEventList();
+
+  void stage.offsetWidth;          /* layout must settle before re-adding */
+  stage.classList.add(dir > 0 ? 'cal-slide-left' : 'cal-slide-right');
+}
+
+function calNav(dir){
+  calDate.setDate(1);
+  calDate.setMonth(calDate.getMonth() + dir);
+  calSlide(dir);
+}
+
+function goToMonth(delta){ calNav(delta > 0 ? 1 : -1); }
+
+function shiftMonth(delta){ calNav(delta > 0 ? 1 : -1); }
+
+function shiftWeekCal(delta){
+  const base = new Date(selectedDate + 'T00:00:00');
+  if(isNaN(base.getTime())) return;
+  base.setDate(base.getDate() + delta * 7);
+  selectedDate = isoLocal(base);
+  const sameMonth = base.getMonth() === calDate.getMonth() && base.getFullYear() === calDate.getFullYear();
+  if(sameMonth){ updateCalTitle(); paintCalendar(); return; }
+  calDate = new Date(base.getFullYear(), base.getMonth(), 1);
+  calSlide(delta > 0 ? 1 : -1);
+}
+
+function goToTodayCal(){
+  const today = new Date();
+  selectedDate = isoLocal(today);
+  const sameMonth = today.getMonth() === calDate.getMonth() && today.getFullYear() === calDate.getFullYear();
+  if(sameMonth){ updateCalTitle(); paintCalendar(); return; }
+  const forward = (today.getFullYear() * 12 + today.getMonth()) > (calDate.getFullYear() * 12 + calDate.getMonth());
+  calDate = new Date(today.getFullYear(), today.getMonth(), 1);
+  calSlide(forward ? 1 : -1);
+}
+
+function selectDate(iso){
+  if(!iso) return;
+  selectedDate = iso;
+  const d = new Date(iso + 'T00:00:00');
+  if(isNaN(d.getTime())){ paintCalendar(); return; }
+  if(d.getMonth() !== calDate.getMonth() || d.getFullYear() !== calDate.getFullYear()){
+    const forward = (d.getFullYear() * 12 + d.getMonth()) > (calDate.getFullYear() * 12 + calDate.getMonth());
+    calDate = new Date(d.getFullYear(), d.getMonth(), 1);
+    calSlide(forward ? 1 : -1);
+    return;
+  }
+  updateCalTitle();
+  paintCalendar();
+}
+
+function attachCalendarSwipe(){
+  const card = document.getElementById('calCard');
+  if(!card || card.dataset.calSwipe) return;
+  card.dataset.calSwipe = '1';
+
+  /* desktop: horizontal trackpad / shift+wheel changes the month */
+  let wheelLock = 0;
+  card.addEventListener('wheel', (e) => {
+    if(Math.abs(e.deltaX) <= Math.abs(e.deltaY) * 1.2) return;
+    if(Math.abs(e.deltaX) < 14) return;
+    if(e.cancelable) e.preventDefault();
+    const now = Date.now();
+    if(now < wheelLock) return;
+    wheelLock = now + 340;
+    calNav(e.deltaX > 0 ? 1 : -1);
+  }, {passive:false});
+
+  let start = null;
+
+  card.addEventListener('touchstart', (e) => {
+    if(e.touches.length !== 1) return;
+    start = { x: e.touches[0].clientX, y: e.touches[0].clientY, kind: 'touch' };
+  }, {passive:true});
+
+  card.addEventListener('touchend', (e) => {
+    if(!start || start.kind !== 'touch') return;
+    const s = start;
+    start = null;
+    const t = e.changedTouches[0];
+    const dx = t.clientX - s.x;
+    const dy = t.clientY - s.y;
+    if(Math.abs(dx) < 40 || Math.abs(dx) < Math.abs(dy) * 1.2) return;
+    if(e.cancelable) e.preventDefault();
+    suppressUntil = Date.now() + 300;
+    calNav(dx < 0 ? 1 : -1);
+  }, {passive:false});
+
+  card.addEventListener('mousedown', (e) => {
+    if(e.button !== 0) return;
+    start = { x: e.clientX, y: e.clientY, kind: 'mouse' };
+  });
+
+  window.addEventListener('mouseup', (e) => {
+    if(!start || start.kind !== 'mouse') return;
+    const s = start;
+    start = null;
+    const dx = e.clientX - s.x;
+    const dy = e.clientY - s.y;
+    if(Math.abs(dx) < 50 || Math.abs(dx) < Math.abs(dy) * 1.2) return;
+    suppressUntil = Date.now() + 300;
+    calNav(dx < 0 ? 1 : -1);
+  });
+}
+
+function renderEventList(){
+  const dict = I18N[currentLang];
+  const card = document.getElementById('calEvents');
+  const titleEl = document.getElementById('calEventsTitle');
+  if(titleEl) titleEl.textContent = dict.upcoming + ' · ' + fmtDate(selectedDate, dict);
+  if(card){
+    const list = eventsOn(selectedDate).slice().sort((a, b) => (a.time || '').localeCompare(b.time || ''));
+    if(!list.length){
+      card.innerHTML = '<div class="empty">' + esc(dict.no_events) + '</div>';
+    } else {
+      card.innerHTML = '<div class="card-scroll">' + list.map(e => {
+        const d = new Date(e.date + 'T00:00:00');
+        const dow = dict['dow_' + ((d.getDay() + 6) % 7)];
+        const title = e.titleKey ? dict[e.titleKey] : e.title;
+        const place = e.placeKey ? dict[e.placeKey] : e.place;
+        const color = e.subj ? subjectColor(e.subj) : '';
+        const accent = color ? ' style="color:' + color + ';background:' + hexToRgba(color, .18) + '"' : '';
+        return '<div class="event-row" data-id="' + e.id + '">' +
+          '<div class="event-date"' + accent + '><span>' + esc(dow) + '</span><span class="ed-time">' + esc(e.time || '—') + '</span></div>' +
+          '<div style="min-width:0"><div class="event-title">' + esc(title || '') + '</div>' +
+          '<div class="event-sub">' + esc(place || '') + '</div></div></div>';
+      }).join('') + '</div>';
+    }
+  }
+  renderDaySchedule();
+}
+
+/* timetable for the weekday of the selected date */
+function renderDaySchedule(){
+  const dict = I18N[currentLang];
+  const card = document.getElementById('calSchedule');
+  if(!card) return;
+  const d = new Date(selectedDate + 'T00:00:00');
+  const dow = isNaN(d.getTime()) ? 0 : (d.getDay() + 6) % 7;
+  const lessons = dayLessons(dow);
+  if(!lessons.length){
+    card.innerHTML = '<div class="empty">' + esc(dict.no_classes) + '</div>';
+    return;
+  }
+  card.innerHTML = '<div class="card-scroll">' + lessons.map((l, i) => {
+    const color = subjectColor(l.subj);
+    return '<div class="event-row" data-lesson="1" data-idx="' + i + '">' +
+      '<div class="event-time" style="color:' + color + ';background:' + hexToRgba(color, .18) + '">' +
+        '<b>' + esc(l.s) + '</b>' + esc(l.e) + '</div>' +
+      '<div style="min-width:0"><div class="event-title">' + esc(subjectLabel(l.subj, dict)) + '</div>' +
+      '<div class="event-sub">' + esc(l.room || '') + '</div></div></div>';
+  }).join('') + '</div>';
+}
+
+/* ----- shared item actions, used by every long-press menu ----- */
+function deleteLesson(dayIdx, idx){
+  const arr = dayLessons(dayIdx);
+  if(!arr[idx]) return;
+  arr.splice(idx, 1);
+  save();
+  renderDay(null);
+  renderWeek();
+  if(currentView === 'calendar') renderEventList();
+  toast(I18N[currentLang].toast_deleted);
+}
+
+function duplicateLesson(dayIdx, idx){
+  const arr = dayLessons(dayIdx);
+  const src = arr[idx];
+  if(!src) return;
+  arr.splice(idx + 1, 0, Object.assign({}, src));
+  save();
+  renderDay(null);
+  renderWeek();
+  if(currentView === 'calendar') renderEventList();
+  toast(I18N[currentLang].toast_saved);
+}
+
+function duplicateEvent(id){
+  const src = state.events.find(v => v.id === id);
+  if(!src) return;
+  state.events.push(Object.assign({}, src, { id: uid('e') }));
+  save();
+  renderCalendar();
+  if(currentView === 'schedule') renderDay(null);
+  toast(I18N[currentLang].toast_saved);
+}
+
+function clearChat(){
+  state.chat = [];
+  save();
+  renderChat();
+  toast(I18N[currentLang].toast_deleted);
+}
+
+function copyText(t){
+  const dict = I18N[currentLang];
+  const ok = () => toast(dict.toast_copied);
+  const fallback = () => {
+    const ta = document.createElement('textarea');
+    ta.value = t;
+    ta.style.position = 'fixed';
+    ta.style.top = '-1000px';
+    ta.style.opacity = '0';
+    document.body.appendChild(ta);
+    ta.select();
+    try{ document.execCommand('copy'); ok(); }catch(e){}
+    ta.remove();
+  };
+  try{
+    if(navigator.clipboard && navigator.clipboard.writeText){
+      navigator.clipboard.writeText(t).then(ok, fallback);
+      return;
+    }
+  }catch(e){}
+  fallback();
+}
+
+document.getElementById('calPrev').addEventListener('click', () => shiftMonth(-1));
+document.getElementById('calNext').addEventListener('click', () => shiftMonth(1));
+
+bindPress(document.querySelector('#view-calendar .cal-head'), '.cal-title', (el, x, y) => {
+  const dict = I18N[currentLang];
+  openCtx(x, y, [
+    { icon: ICON.left, label: dict.act_prev_week, action: () => shiftWeekCal(-1) },
+    { icon: ICON.right, label: dict.act_next_week, action: () => shiftWeekCal(1) },
+    { icon: ICON.today, label: dict.act_today, action: () => goToTodayCal() },
+    { sep: true },
+    { icon: ICON.left, label: dict.act_prev_month, action: () => shiftMonth(-1) },
+    { icon: ICON.right, label: dict.act_next_month, action: () => shiftMonth(1) }
+  ], document.getElementById('calTitle').textContent);
+});
+
+document.getElementById('calGrid').addEventListener('click', (e) => {
+  if(suppressed()) return;
+  const cell = e.target.closest('.cal-day');
+  if(!cell || !cell.dataset.date) return;
+  selectDate(cell.dataset.date);
+});
+
+bindPress(document.getElementById('calGrid'), '.cal-day', (el, x, y) => {
+  if(!el.dataset.date) return;
+  selectDate(el.dataset.date);
+  const dict = I18N[currentLang];
+  openCtx(x, y, [
+    { icon: ICON.plus, label: dict.act_new_event, action: () => openEventForm(null, selectedDate) },
+    { icon: ICON.check, label: dict.act_new_task, action: () => openTaskForm(null, selectedDate) }
+  ], selectedDate);
+});
+
+bindPress(document.getElementById('view-calendar'), '.event-row', (el, x, y) => {
+  const dict = I18N[currentLang];
+
+  /* timetable rows in the side column */
+  if(el.dataset.lesson){
+    const d = new Date(selectedDate + 'T00:00:00');
+    const dow = isNaN(d.getTime()) ? 0 : (d.getDay() + 6) % 7;
+    const idx = Number(el.dataset.idx);
+    const lesson = dayLessons(dow)[idx];
+    if(!lesson){
+      openCtx(x, y, [
+        { icon: ICON.plus, label: dict.act_new_lesson, action: () => openLessonForm(dow, null) }
+      ]);
+      return;
+    }
+    openCtx(x, y, [
+      { icon: ICON.edit, label: dict.act_edit, action: () => openLessonForm(dow, lesson) },
+      { icon: ICON.copy, label: dict.act_duplicate, action: () => duplicateLesson(dow, idx) },
+      { sep: true },
+      { icon: ICON.trash, label: dict.act_delete, danger: true, action: () => deleteLesson(dow, idx) }
+    ]);
+    return;
+  }
+
+  const ev = state.events.find(v => v.id === el.dataset.id);
+  if(!ev) return;
+  openCtx(x, y, [
+    { icon: ICON.edit, label: dict.act_edit, action: () => openEventForm(ev) },
+    { icon: ICON.copy, label: dict.act_duplicate, action: () => duplicateEvent(ev.id) },
+    { sep: true },
+    { icon: ICON.trash, label: dict.act_delete, danger: true,
+      action: () => { state.events = state.events.filter(v => v.id !== ev.id); save(); renderCalendar(); if(currentView === 'schedule') renderDay(null); toast(dict.toast_deleted); } }
+  ]);
+});
+
+/* ================== AI CHAT ================== */
+const chatForm = document.getElementById('chatForm');
+const chatInput = document.getElementById('chatInput');
+const chatMessages = document.getElementById('chatMessages');
+
+function chatText(m){ return m.key ? (I18N[currentLang][m.key] || '') : (m.text || ''); }
+
+function renderChat(){
+  if(!chatMessages) return;
+  if(!state.chat.length){
+    chatMessages.innerHTML = '<div class="empty">' + esc(I18N[currentLang].empty_chat) + '</div>';
+    return;
+  }
+  chatMessages.innerHTML = state.chat.map((m, i) =>
+    '<div class="msg ' + m.who + '" data-i="' + i + '"><div class="bubble">' + esc(chatText(m)) + '</div></div>'
+  ).join('');
+  chatMessages.scrollTop = chatMessages.scrollHeight;
+}
+
+function aiReply(text){
+  const dict = I18N[currentLang];
+  const t = String(text).toLowerCase();
+  if(/history|истори|历史|exam|изпит|考试/.test(t)) return dict.ai_r_exam;
+  if(/plan|schedule|план|график|计划|study/.test(t)) return dict.ai_r_plan;
+  if(/math|матем|数学|task|домашн|задач|作业/.test(t)) return dict.ai_r_math;
+  return dict.ai_r_default;
+}
+
+chatForm.addEventListener('submit', (e) => {
+  e.preventDefault();
+  const text = chatInput.value.trim();
+  if(!text) return;
+  state.chat.push({ who: 'me', text: text });
+  chatInput.value = '';
+  save();
+  renderChat();
+  const typing = document.createElement('div');
+  typing.className = 'msg ai';
+  typing.innerHTML = '<div class="bubble typing"><span></span><span></span><span></span></div>';
+  chatMessages.appendChild(typing);
+  chatMessages.scrollTop = chatMessages.scrollHeight;
+  setTimeout(() => {
+    typing.remove();
+    state.chat.push({ who: 'ai', text: aiReply(text) });
+    save();
+    renderChat();
+  }, 850);
+});
+
+bindPress(chatMessages, '.msg', (el, x, y) => {
+  const i = Number(el.dataset.i);
+  const m = state.chat[i];
+  if(!m) return;
+  const dict = I18N[currentLang];
+  openCtx(x, y, [
+    { icon: ICON.copy, label: dict.act_copy, action: () => copyText(chatText(m)) },
+    { sep: true },
+    { icon: ICON.trash, label: dict.act_delete, danger: true,
+      action: () => { state.chat.splice(i, 1); save(); renderChat(); toast(dict.toast_deleted); } }
+  ]);
+});
+
+/* ================== LANGUAGE ================== */
+function applyLang(lang){
+  currentLang = lang;
+  state.lang = lang;
+  save();
+  document.documentElement.lang = lang === 'zh' ? 'zh-CN' : lang;
+  const dict = I18N[lang];
+
+  document.querySelectorAll('[data-i18n]').forEach(el => {
+    const key = el.dataset.i18n;
+    if(dict[key] !== undefined) el.textContent = dict[key];
+  });
+  document.querySelectorAll('[data-i18n-ph]').forEach(el => {
+    const key = el.dataset.i18nPh;
+    if(dict[key] !== undefined) el.placeholder = dict[key];
+  });
+
+  viewTitle.textContent = dict['nav_' + currentView] || '';
+  menuBtn.title = dict.menu;
+  const sb = document.getElementById('settingsBtn');
+  if(sb){ sb.title = dict.nav_settings; sb.setAttribute('aria-label', dict.nav_settings); }
+
+  document.querySelectorAll('#langSeg button').forEach(b => {
+    b.classList.toggle('active', b.dataset.lang === lang);
+  });
+
+  renderTasks();
+  renderSubjects();
+  renderGrades();
+  renderCalendar();
+  buildSchedule();
+  renderChat();
+  applyProfile();
+}
+document.querySelectorAll('#langSeg button').forEach(b => {
+  b.addEventListener('click', () => applyLang(b.dataset.lang));
+});
+
+/* ================== LONG PRESS + CONTEXT MENU ================== */
+let press = null;
+let suppressUntil = 0;
+const LONG_MS = 420;
+const MOVE_TOL = 12;
+
+function suppressed(){ return Date.now() < suppressUntil; }
+
+function cancelPress(){
+  if(!press) return;
+  clearTimeout(press.timer);
+  if(press.el) press.el.classList.remove('pressing');
+  press = null;
+}
+
+function bindPress(container, selector, onLong, ignore){
+  if(!container) return;
+  const seen = container.dataset.pressBound || '';
+  const key = selector + (ignore ? '@' + ignore : '');
+  if(seen.indexOf(key) >= 0) return;
+  container.dataset.pressBound = seen + '|' + key;
+
+  container.addEventListener('pointerdown', (e) => {
+    if(e.pointerType === 'mouse' && e.button !== 0) return;
+    const el = e.target.closest(selector);
+    if(!el) return;
+    if(ignore && e.target.closest(ignore)) return;
+    cancelPress();
+    const src = e;
+    const dim = !el.classList.contains('view') && el.id !== 'viewTitle';
+    press = {
+      el: dim ? el : null, x: e.clientX, y: e.clientY,
+      timer: setTimeout(() => {
+        press = null;
+        if(dim) el.classList.remove('pressing');
+        suppressUntil = Date.now() + 650;
+        try{ if(navigator.vibrate) navigator.vibrate(12); }catch(_){}
+        onLong(el, src.clientX, src.clientY, src);
+      }, LONG_MS)
+    };
+    if(dim) el.classList.add('pressing');
+  });
+
+  document.addEventListener('pointermove', (e) => {
+    if(!press) return;
+    if(Math.hypot(e.clientX - press.x, e.clientY - press.y) > MOVE_TOL) cancelPress();
+  }, { passive: true });
+  document.addEventListener('pointerup', cancelPress);
+  document.addEventListener('pointercancel', cancelPress);
+  document.addEventListener('scroll', cancelPress, true);
+
+  container.addEventListener('contextmenu', (e) => {
+    if(ignore && e.target.closest(ignore)) return;
+    const el = e.target.closest(selector);
+    if(!el) return;
+    e.preventDefault();
+    cancelPress();
+    if(suppressed()) return;
+    suppressUntil = Date.now() + 650;
+    onLong(el, e.clientX, e.clientY, e);
+  });
+}
+
+let ctxRefs = null;
+function closeCtx(){
+  if(!ctxRefs) return;
+  const refs = ctxRefs;
+  ctxRefs = null;
+  refs.menu.classList.remove('show');
+  refs.bd.classList.remove('show');
+  setTimeout(() => { refs.menu.remove(); refs.bd.remove(); }, 200);
+}
+
+document.addEventListener('keydown', (e) => {
+  if(e.key === 'Escape' || e.key === 'Esc') closeCtx();
+});
+window.addEventListener('resize', () => closeCtx());
+
+/* Keep the menu fully inside the viewport on both axes, for any anchor.
+   Uses offsetWidth/offsetHeight (layout size, unaffected by the scale
+   transform) and the visual viewport, so it also behaves on mobile. */
+function layoutCtx(menu, x, y){
+  const PAD = 10;
+  const vv = window.visualViewport;
+  const vw = (vv && vv.width) ? vv.width : window.innerWidth;
+  const vh = (vv && vv.height) ? vv.height : window.innerHeight;
+  const offX = (vv && vv.offsetLeft) ? vv.offsetLeft : 0;
+  const offY = (vv && vv.offsetTop) ? vv.offsetTop : 0;
+
+  menu.style.left = '0px';
+  menu.style.top = '0px';
+  menu.style.maxHeight = Math.max(vh - PAD * 2, 120) + 'px';
+
+  const w = menu.offsetWidth;
+  const h = menu.offsetHeight;
+
+  /* horizontal: prefer right of the anchor, flip/clamp otherwise */
+  let left = x - offX;
+  if(left + w > vw - PAD) left = vw - w - PAD;
+  if(left < PAD) left = PAD;
+
+  /* vertical: prefer below the anchor, flip above if it would overflow */
+  let top = y - offY;
+  let flipped = false;
+  if(top + h > vh - PAD){ top = y - offY - h; flipped = true; }
+  if(top < PAD) top = PAD;
+  if(top + h > vh - PAD) top = Math.max(PAD, vh - h - PAD);
+
+  menu.style.left = Math.round(left + offX) + 'px';
+  menu.style.top = Math.round(top + offY) + 'px';
+
+  /* grow from the press point, but never outside the box */
+  const ox = Math.min(Math.max(x - offX - left, 12), Math.max(w - 12, 12));
+  const oy = flipped ? Math.max(h - 12, 12) : 12;
+  menu.style.transformOrigin = Math.round(ox) + 'px ' + Math.round(oy) + 'px';
+}
+
+function openCtx(x, y, items, title){
+  closeCtx();
+  const bd = document.createElement('div');
+  bd.className = 'ctx-backdrop';
+  const menu = document.createElement('div');
+  menu.className = 'ctx-menu';
+  items.forEach(it => {
+    if(it.sep){
+      const s = document.createElement('div');
+      s.className = 'ctx-sep';
+      menu.appendChild(s);
+      return;
+    }
+    const b = document.createElement('button');
+    b.className = 'ctx-item' + (it.danger ? ' danger' : '');
+    b.innerHTML = (it.icon || '') + '<span>' + esc(it.label) + '</span>';
+    b.addEventListener('click', (e) => {
+      e.stopPropagation();
+      closeCtx();
+      setTimeout(() => { if(it.action) it.action(); }, 30);
+    });
+    menu.appendChild(b);
+  });
+
+  document.body.appendChild(bd);
+  document.body.appendChild(menu);
+  layoutCtx(menu, x, y);
+
+  ctxRefs = { menu: menu, bd: bd };
+
+  /* Dismiss: a *fresh* pointerdown on the dim layer. The gesture that opened
+     the menu already had its pointerdown, so it can never close it again —
+     no setTimeout hack, no ghost click leaking to the element underneath. */
+  bd.addEventListener('pointerdown', (e) => {
+    e.preventDefault();
+    suppressUntil = Date.now() + 350;
+    closeCtx();
+  });
+  bd.addEventListener('contextmenu', (e) => e.preventDefault());
+
+  requestAnimationFrame(() => {
+    if(!ctxRefs || ctxRefs.bd !== bd) return;
+    menu.classList.add('show');
+    bd.classList.add('show');
+  });
+}
+
+const ICON = {
+  check: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>',
+  checkCircle: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><polyline points="8.5 12.5 11 15 16 9.5"/></svg>',
+  undo: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="1 4 1 10 7 10"/><path d="M3.5 15a9 9 0 1 0 2.1-9.4L1 10"/></svg>',
+  edit: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg>',
+  copy: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>',
+  trash: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6M14 11v6"/></svg>',
+  plus: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>',
+  star: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 15.1 8.6 22 9.5 16.8 14.3 18.2 21 12 17.4 5.8 21 7.2 14.3 2 9.5 8.9 8.6"/></svg>',
+  left: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>',
+  right: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>',
+  today: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="17" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>',
+  user: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21v-1a7 7 0 0 1 14 0v1"/></svg>',
+  gear: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1.08-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 8.6a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>'
+};
+
+/* ================== CUSTOM PICKERS ================== */
+const PICK_CHEV = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>';
+const PICK_TICK = '<svg class="tick" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>';
+
+function fmtDateLong(iso){
+  const dict = I18N[currentLang];
+  const d = new Date(iso + 'T00:00:00');
+  if(isNaN(d.getTime())) return iso || '';
+  return d.getDate() + ' ' + dict['mon_' + d.getMonth()] + ' ' + d.getFullYear();
+}
+
+function pickDisplay(spec, val){
+  const dict = I18N[currentLang];
+  let text = '';
+  let color = '';
+  let ph = dict.pick_none;
+  if(spec.type === 'select'){
+    const opts = spec.options || [];
+    const noneOpt = opts.find(x => String(x.value) === '');
+    ph = noneOpt ? noneOpt.label : dict.pick_none;
+    if(String(val) !== ''){
+      const o = opts.find(x => String(x.value) === String(val));
+      if(o){ text = o.label; color = o.color || ''; }
+    }
+  } else if(spec.type === 'date'){
+    ph = dict.pick_date;
+    text = val ? fmtDateLong(val) : '';
+  } else {
+    ph = dict.pick_time;
+    text = val || '';
+  }
+  return { text: text, color: color, ph: ph };
+}
+
+function pickerHtml(f, fi){
+  const val = f.value == null ? '' : String(f.value);
+  const d = pickDisplay(f, val);
+  return '<div class="field"><label>' + esc(f.label) + '</label>' +
+    '<div class="pick" data-pick="' + f.type + '" data-fi="' + fi + '">' +
+      '<button type="button" class="pick-btn">' +
+        '<span class="pick-dot" style="background:' + esc(d.color || 'transparent') + ';display:' + (d.color ? '' : 'none') + '"></span>' +
+        '<span class="pv' + (d.text ? '' : ' placeholder') + '">' + esc(d.text || d.ph) + '</span>' +
+        PICK_CHEV +
+      '</button>' +
+      '<input type="hidden" data-key="' + f.key + '" value="' + esc(val) + '">' +
+    '</div></div>';
+}
+
+function pickListHtml(spec, cur){
+  const dict = I18N[currentLang];
+  const opts = (spec.options || []).map(o => {
+    const sel = String(o.value) === String(cur);
+    const dot = o.color ? '<span class="pick-dot" style="background:' + esc(o.color) + '"></span>' : '';
+    return '<button type="button" class="pick-opt' + (sel ? ' sel' : '') + '" data-val="' + esc(o.value) + '">' +
+      dot + '<span>' + esc(o.label) + '</span>' + PICK_TICK + '</button>';
+  }).join('');
+  return '<div class="pick-list">' + (opts || '<div class="empty" style="padding:16px">' + esc(dict.pick_none) + '</div>') + '</div>';
+}
+
+function pickDateHtml(cur, view){
+  const dict = I18N[currentLang];
+  const base = (view && !isNaN(view.getTime())) ? view : (cur ? new Date(cur + 'T00:00:00') : new Date());
+  const y = base.getFullYear();
+  const m = base.getMonth();
+  const startOffset = (new Date(y, m, 1).getDay() + 6) % 7;
+  const days = new Date(y, m + 1, 0).getDate();
+  const todayIso = isoLocal(new Date());
+
+  function cell(d, out){
+    const iso = isoLocal(d);
+    const cls = ['pk-day'];
+    if(out) cls.push('out');
+    if(iso === cur) cls.push('sel');
+    if(iso === todayIso) cls.push('today');
+    return '<button type="button" class="' + cls.join(' ') + '" data-d="' + iso + '">' + d.getDate() + '</button>';
+  }
+
+  let cells = '';
+  for(let i = 0; i < 7; i++) cells += '<div class="pk-dow">' + dict['wd_' + i] + '</div>';
+  for(let i = startOffset; i > 0; i--) cells += cell(new Date(y, m, 1 - i), true);
+  for(let d = 1; d <= days; d++) cells += cell(new Date(y, m, d), false);
+  const tail = (7 - ((startOffset + days) % 7)) % 7;
+  for(let i = 1; i <= tail; i++) cells += cell(new Date(y, m, days + i), true);
+
+  return '<div class="pk-head">' +
+      '<span class="pk-title">' + esc(dict['mon_' + m] + ' ' + y) + '</span>' +
+      '<span class="pk-nav">' +
+        '<button type="button" data-pknav="-1" aria-label="prev">' + ICON.left + '</button>' +
+        '<button type="button" data-pknav="1" aria-label="next">' + ICON.right + '</button>' +
+      '</span>' +
+    '</div>' +
+    '<div class="pk-grid">' + cells + '</div>';
+}
+
+function pickTimeHtml(hh, mm){
+  const dict = I18N[currentLang];
+  const mins = [];
+  for(let m = 0; m < 60; m += 5) mins.push(String(m).padStart(2, '0'));
+  if(mm && mins.indexOf(mm) < 0){ mins.push(mm); mins.sort(); }
+
+  let hCol = '';
+  for(let h = 0; h < 24; h++){
+    const v = String(h).padStart(2, '0');
+    hCol += '<button type="button" class="pk-cell' + (v === hh ? ' sel' : '') + '" data-h="' + v + '">' + v + '</button>';
+  }
+  let mCol = mins.map(v => '<button type="button" class="pk-cell' + (v === mm ? ' sel' : '') + '" data-m="' + v + '">' + v + '</button>').join('');
+
+  return '<div class="pk-time">' +
+      '<div class="pk-col">' + hCol + '</div>' +
+      '<div class="pk-col">' + mCol + '</div>' +
+    '</div>' +
+    '<div class="pk-foot"><button type="button" class="btn btn-ghost" data-pkclear="1">' + esc(dict.pick_clear) + '</button></div>';
+}
+
+function initPickers(bd){
+  const specs = bd._specs || [];
+
+  bd.querySelectorAll('.pick').forEach(pick => {
+    const spec = specs[Number(pick.dataset.fi)] || { type: pick.dataset.pick };
+    const btn = pick.querySelector('.pick-btn');
+    const input = pick.querySelector('input[type="hidden"]');
+    const dot = pick.querySelector('.pick-dot');
+    const pv = pick.querySelector('.pv');
+
+    let panel = null;
+    let viewDate = null;
+    let hh = /^\d{2}/.test(input.value) ? input.value.slice(0, 2) : '';
+    let mm = /^\d{2}:\d{2}$/.test(input.value) ? input.value.slice(3, 5) : '';
+
+    function refresh(){
+      const d = pickDisplay(spec, input.value);
+      pv.textContent = d.text || d.ph;
+      pv.classList.toggle('placeholder', !d.text);
+      if(dot){
+        dot.style.background = d.color || 'transparent';
+        dot.style.display = d.color ? '' : 'none';
+      }
+    }
+
+    /* a field may depend on another one (lesson: type → subject) */
+    if(spec.dependsOn){
+      const parent = Array.prototype.slice.call(bd.querySelectorAll('.pick'))
+        .find(p => (specs[Number(p.dataset.fi)] || {}).key === spec.dependsOn);
+      if(parent){
+        const parentInput = parent.querySelector('input[type="hidden"]');
+        const syncOptions = () => {
+          const newOpts = subjectOptions(I18N[currentLang], false, parentInput.value);
+          spec.options = newOpts;
+          const stillValid = newOpts.some(o => String(o.value) === String(input.value));
+          if(!stillValid) input.value = newOpts.length ? String(newOpts[0].value) : '';
+          refresh();
+          if(panel) render();
+        };
+        parentInput.addEventListener('pickchange', syncOptions);
+        syncOptions();
+      }
+    }
+
+    function setVal(v){
+      input.value = v;
+      refresh();
+      try{ input.dispatchEvent(new CustomEvent('pickchange', { bubbles: true, detail: v })); }catch(e){}
+    }
+
+    function render(){
+      if(!panel) return;
+      if(spec.type === 'select') panel.innerHTML = pickListHtml(spec, input.value);
+      else if(spec.type === 'date') panel.innerHTML = pickDateHtml(input.value, viewDate);
+      else panel.innerHTML = pickTimeHtml(hh, mm);
+
+      if(spec.type === 'time'){
+        panel.querySelectorAll('.pk-col').forEach(col => {
+          const sel = col.querySelector('.pk-cell.sel');
+          if(sel) col.scrollTop = sel.offsetTop - col.clientHeight / 2 + sel.offsetHeight / 2;
+        });
+      }
+    }
+
+    function applyTime(){
+      if(hh && mm) setVal(hh + ':' + mm);
+      else setVal('');
+    }
+
+    function onOutside(e){
+      if(pick.contains(e.target)) return;
+      close();
+    }
+
+    function close(){
+      if(!panel) return;
+      panel.remove();
+      panel = null;
+      btn.classList.remove('open');
+      document.removeEventListener('pointerdown', onOutside, true);
+    }
+
+    function open(){
+      if(panel){ close(); return; }
+      btn.classList.add('open');
+      panel = document.createElement('div');
+      panel.className = 'pick-panel';
+      pick.appendChild(panel);
+      viewDate = input.value ? new Date(input.value + 'T00:00:00') : new Date();
+      render();
+      setTimeout(() => document.addEventListener('pointerdown', onOutside, true), 0);
+    }
+
+    btn.addEventListener('click', open);
+
+    pick.addEventListener('click', (e) => {
+      if(!panel) return;
+
+      const nav = e.target.closest('[data-pknav]');
+      if(nav){
+        const dir = Number(nav.dataset.pknav);
+        viewDate = new Date(viewDate.getFullYear(), viewDate.getMonth() + dir, 1);
+        render();
+        return;
+      }
+
+      if(e.target.closest('[data-pkclear]')){
+        hh = ''; mm = '';
+        setVal('');
+        render();
+        return;
+      }
+
+      const opt = e.target.closest('.pick-opt');
+      if(opt){ setVal(opt.dataset.val); close(); return; }
+
+      const day = e.target.closest('.pk-day');
+      if(day){ setVal(day.dataset.d); close(); return; }
+
+      const hCell = e.target.closest('[data-h]');
+      if(hCell){
+        hh = hCell.dataset.h;
+        if(!mm) mm = '00';
+        applyTime();
+        render();
+        return;
+      }
+
+      const mCell = e.target.closest('[data-m]');
+      if(mCell){
+        mm = mCell.dataset.m;
+        if(!hh) hh = '08';
+        applyTime();
+        render();
+        close();
+        return;
+      }
+    });
+
+    refresh();
+  });
+}
+
+/* ================== MODAL + FORMS ================== */
+function openModal(opts){
+  const dict = I18N[currentLang];
+  const bd = document.createElement('div');
+  bd.className = 'modal-backdrop';
+  const fieldsHtml = opts.fields.map((f, fi) => {
+    if(f.type === 'select' || f.type === 'date' || f.type === 'time'){
+      return pickerHtml(f, fi);
+    }
+    if(f.type === 'color'){
+      const presets = f.presets || ['#0f9d58', '#c2185b', '#1976d2', '#b26a00', '#00897b', '#7b1fa2', '#455a64', '#e64a19'];
+      const cur = String(f.value || presets[0]).replace('#', '').toLowerCase();
+      const chips = presets.map(c =>
+        '<button type="button" class="color-chip' + (c.replace('#','').toLowerCase() === cur ? ' active' : '') + '" data-color="' + esc(c) + '" style="background:' + esc(c) + '"></button>'
+      ).join('');
+      return '<div class="field"><label>' + esc(f.label) + '</label>' +
+        '<div class="field-color">' +
+          '<input class="input hex-input" data-key="' + f.key + '" type="text" value="' + esc(cur) + '" placeholder="0f9d58" maxlength="7" autocomplete="off" autocapitalize="off" spellcheck="false">' +
+          '<span class="color-preview" style="background:' + esc(normalizeHex(cur, '#000000')) + '"></span>' +
+          '<div class="color-chips">' + chips + '</div>' +
+        '</div></div>';
+    }
+    const type = f.type || 'text';
+    return '<div class="field"><label>' + esc(f.label) + '</label><input class="input" data-key="' + f.key + '" type="' + type + '" value="' +
+      esc(f.value == null ? '' : f.value) + '" placeholder="' + esc(f.placeholder || '') + '"></div>';
+  }).join('');
+
+  bd.innerHTML =
+    '<div class="modal"><div class="modal-handle"></div>' +
+    '<div class="modal-title">' + esc(opts.title) + '</div>' +
+    fieldsHtml +
+    '<div class="modal-actions">' +
+      '<button class="btn btn-ghost" data-act="cancel">' + esc(dict.cancel) + '</button>' +
+      '<button class="btn btn-primary" data-act="ok">' + esc(opts.submitLabel || dict.save) + '</button>' +
+    '</div></div>';
+
+  document.body.appendChild(bd);
+  bd._specs = opts.fields;
+  initPickers(bd);
+
+  /* colour field: hex text input + live preview, preset chips fill the input */
+  const hexInput = bd.querySelector('.hex-input');
+  if(hexInput){
+    const preview = bd.querySelector('.color-preview');
+    const chips = bd.querySelectorAll('.color-chip');
+    const clean = (v) => String(v == null ? '' : v).trim().replace(/^#/, '').toLowerCase();
+    const paint = () => {
+      const raw = clean(hexInput.value);
+      const full = normalizeHex(raw, null);
+      chips.forEach(c => c.classList.toggle('active', clean(c.dataset.color) === raw));
+      if(preview){
+        preview.style.background = full || 'transparent';
+        preview.classList.toggle('invalid', !full);
+      }
+    };
+    chips.forEach(c => {
+      c.addEventListener('click', () => { hexInput.value = clean(c.dataset.color); paint(); });
+    });
+    hexInput.addEventListener('input', paint);
+    paint();
+  }
+
+  requestAnimationFrame(() => bd.classList.add('show'));
+
+  function close(){
+    document.removeEventListener('keydown', onKey, true);
+    bd.classList.remove('show');
+    setTimeout(() => bd.remove(), 240);
+  }
+
+  function onKey(ev){
+    if(ev.key === 'Escape' || ev.key === 'Esc'){
+      ev.preventDefault();
+      close();
+      return;
+    }
+    if(ev.key === 'Enter' && ev.target && ev.target.tagName !== 'TEXTAREA'){
+      ev.preventDefault();
+      const ok = bd.querySelector('[data-act="ok"]');
+      if(ok) ok.click();
+    }
+  }
+  document.addEventListener('keydown', onKey, true);
+  bd.addEventListener('click', (e) => { if(e.target === bd) close(); });
+  bd.querySelector('[data-act="cancel"]').addEventListener('click', close);
+  bd.querySelector('[data-act="ok"]').addEventListener('click', () => {
+    const values = {};
+    bd.querySelectorAll('[data-key]').forEach(el => { values[el.dataset.key] = el.value.trim(); });
+    if(opts.onSubmit && opts.onSubmit(values) === false) return;   /* keep the dialog open */
+    close();
+  });
+  if(!isMobile()){
+    const first = bd.querySelector('input:not([type="hidden"]),select');
+    if(first) setTimeout(() => first.focus(), 120);
+  }
+}
+
+function subjectOptions(dict, withNone, group){
+  const list = state.subjects
+    .filter(s => !group || (s.group || 'school') === group)
+    .map(s => ({ value: s.id, label: subjectLabel(s.id, dict), color: s.color }));
+  return withNone ? [{ value: '', label: dict.none }].concat(list) : list;
+}
+
+function groupOptions(dict){
+  return [
+    { value: 'school', label: dict.group_school },
+    { value: 'club', label: dict.group_club },
+    { value: 'course', label: dict.group_course }
+  ];
+}
+
+function openTaskForm(task, presetDate){
+  const dict = I18N[currentLang];
+  const isNew = !task;
+  const t = task || { subj: '', type: 'homework', date: presetDate || isoLocal(new Date()), time: '' };
+  openModal({
+    title: isNew ? dict.new_task : dict.act_edit,
+    fields: [
+      { key: 'title', label: dict.f_title, value: task ? taskTitle(task, dict) : '', placeholder: dict.f_title_ph },
+      { key: 'type', label: dict.f_type, type: 'select', value: t.type || 'homework', options: [
+        { value: 'homework', label: dict.type_homework },
+        { value: 'test', label: dict.type_test },
+        { value: 'project', label: dict.type_project }
+      ] },
+      { key: 'subj', label: dict.f_subject, type: 'select', value: t.subj, options: subjectOptions(dict, true) },
+      { key: 'date', label: dict.f_date, type: 'date', value: t.date || isoLocal(new Date()) },
+      { key: 'time', label: dict.f_time, type: 'time', value: t.time || '' }
+    ],
+    onSubmit: (v) => {
+      const target = task || { id: uid('t'), done: false, checked: false };
+      target.title = v.title || dict.untitled;
+      delete target.titleKey;
+      target.type = v.type || 'homework';
+      target.subj = v.subj || null;
+      target.date = v.date || isoLocal(new Date());
+      target.time = v.time || '';
+      delete target.when; delete target.due; delete target.dueKey; delete target.soon;
+      if(isNew) state.tasks.unshift(target);
+      save();
+      renderTasks();
+      toast(dict.toast_saved);
+    }
+  });
+}
+
+function openEventForm(ev, date){
+  const dict = I18N[currentLang];
+  const isNew = !ev;
+  const e = ev || { date: date || selectedDate, time: '', subj: '' };
+  openModal({
+    title: isNew ? dict.new_event : dict.act_edit,
+    fields: [
+      { key: 'title', label: dict.f_title, value: ev ? (ev.titleKey ? dict[ev.titleKey] : ev.title) : '' },
+      { key: 'date', label: dict.f_date, type: 'date', value: e.date },
+      { key: 'time', label: dict.f_time, type: 'time', value: e.time || '' },
+      { key: 'place', label: dict.f_place, value: ev ? (ev.placeKey ? dict[ev.placeKey] : ev.place) : '' },
+      { key: 'subj', label: dict.f_subject, type: 'select', value: e.subj || '', options: subjectOptions(dict, true) }
+    ],
+    onSubmit: (v) => {
+      const target = ev || { id: uid('e') };
+      target.title = v.title || dict.untitled;
+      delete target.titleKey;
+      target.date = v.date || selectedDate;
+      target.time = v.time;
+      target.place = v.place;
+      delete target.placeKey;
+      target.subj = v.subj || null;
+      if(isNew) state.events.push(target);
+      save();
+      renderCalendar();
+      if(currentView === 'schedule') renderDay(null);
+      toast(dict.toast_saved);
+    }
+  });
+}
+
+function openGradeForm(subjId, index){
+  const dict = I18N[currentLang];
+  const s = state.subjects.find(v => v.id === subjId);
+  if(!s) return;
+  const isNew = (index === null || index === undefined);
+  openModal({
+    title: (isNew ? dict.new_grade : dict.act_edit_grade) + ' · ' + subjectLabel(s.id, dict),
+    fields: [{
+      key: 'g', label: dict.f_grade, type: 'select',
+      value: isNew ? 6 : s.grades[index],
+      options: [6, 5, 4, 3, 2].map(n => ({ value: n, label: String(n) }))
+    }],
+    onSubmit: (v) => {
+      const g = Number(v.g);
+      if(isNew) s.grades.push(g);
+      else s.grades[index] = g;
+      save();
+      renderGrades();
+      toast(dict.toast_saved);
+    }
+  });
+}
+
+function openSubjectForm(subject){
+  const dict = I18N[currentLang];
+  const isNew = !subject;
+  const s = subject || {};
+  const palette = ['#0f9d58', '#c2185b', '#1976d2', '#b26a00', '#00897b', '#7b1fa2', '#455a64', '#e64a19', '#388e3c', '#ad1457', '#0288d1', '#f9a825'];
+  const fallback = palette[state.subjects.length % palette.length];
+  const initialColor = isNew ? fallback : (s.color || fallback);
+  openModal({
+    title: isNew ? dict.new_subject : dict.act_edit,
+    fields: [
+      { key: 'group', label: dict.f_group, type: 'select', value: isNew ? 'school' : (s.group || 'school'), options: groupOptions(dict) },
+      { key: 'name', label: dict.f_name, value: isNew ? '' : (s.name || dict['subj_' + s.id] || '') },
+      { key: 'teacher', label: dict.f_teacher, value: isNew ? '' : (s.teacher || dict[s.teacherKey] || '') },
+      { key: 'color', label: dict.f_color, type: 'color', value: initialColor, presets: palette }
+    ],
+    onSubmit: (v) => {
+      const color = normalizeHex(v.color, isNew ? initialColor : (s.color || initialColor));
+      if(isNew){
+        state.subjects.push({
+          id: uid('s'), name: v.name || dict.new_subject, teacher: v.teacher,
+          group: v.group || 'school',
+          color: color, grades: []
+        });
+      } else {
+        s.name = v.name;
+        s.teacher = v.teacher;
+        s.group = v.group || 'school';
+        s.color = color;
+      }
+      save();
+      renderGrades();
+      renderTasks();
+      renderCalendar();
+      if(currentView === 'schedule') renderDay(null);
+      toast(dict.toast_saved);
+    }
+  });
+}
+
+function openLessonForm(dayIdx, lesson){
+  const dict = I18N[currentLang];
+  if(!state.subjects.length){ toast(dict.no_subjects); return; }
+  const isNew = !lesson;
+  const l = lesson || { subj: (state.subjects[0] || {}).id || '', group: '', room: '', s: '08:00', e: '08:40' };
+  const startSubj = state.subjects.find(s => s.id === l.subj);
+  const startGroup = l.group || (startSubj ? (startSubj.group || 'school') : 'school');
+
+  /* custom two-step field: type first, then the subjects of that type */
+  openModal({
+    title: (isNew ? dict.new_lesson : dict.act_edit) + ' · ' + dict['dow_' + dayIdx],
+    fields: [
+      { key: 'group', label: dict.f_type, type: 'select', value: startGroup, options: groupOptions(dict) },
+      { key: 'subj', label: dict.f_subject, type: 'select', value: l.subj, options: subjectOptions(dict, false, startGroup), dependsOn: 'group' },
+      { key: 'room', label: dict.f_room, value: l.room },
+      { key: 's', label: dict.f_start, type: 'time', value: l.s },
+      { key: 'e', label: dict.f_end, type: 'time', value: l.e }
+    ],
+    onSubmit: (v) => {
+      if(!v.subj){ toast(dict.no_subjects_in_group); return false; }
+      const target = lesson || { subj: v.subj, room: v.room, s: v.s, e: v.e };
+      target.subj = v.subj;
+      target.room = v.room;
+      target.s = v.s;
+      target.e = v.e;
+      if(isNew){
+        if(!state.schedule[dayIdx]) state.schedule[dayIdx] = [];
+        state.schedule[dayIdx].push(target);
+      }
+      state.schedule[dayIdx].sort((a, b) => a.s.localeCompare(b.s));
+      save();
+      renderDay(null);
+      renderWeek();
+      if(currentView === 'calendar') renderEventList();
+      toast(dict.toast_saved);
+    }
+  });
+}
+
+/* ================== RENDERERS ================== */
+function taskTitle(t, dict){ return t.titleKey ? (dict[t.titleKey] || t.title || '') : (t.title || ''); }
+function taskTypeLabel(t, dict){
+  const type = (t && t.type) || 'homework';
+  return dict['type_' + type] || type;
+}
+function taskDue(t, dict){
+  if(!t.date) return '';
+  const diff = daysFromToday(t.date);
+  const time = t.time ? ', ' + t.time : '';
+  if(diff === 0) return dict.due_today + time;
+  if(diff === 1) return dict.due_tomorrow + time;
+  if(diff === -1) return dict.due_yesterday + time;
+  if(diff < -1) return dict.due_overdue + ' · ' + fmtDate(t.date, dict) + time;
+  return fmtDate(t.date, dict) + time;
+}
+
+function renderTasks(){
+  const list = document.getElementById('taskList');
+  if(!list) return;
+  const dict = I18N[currentLang];
+  if(!state.tasks.length){
+    list.innerHTML = '<div class="empty">' + esc(dict.empty_tasks) + '</div>';
+    return;
+  }
+  const sorted = state.tasks.slice().sort((a, b) => {
+    const ka = (a.date || '9999-99-99') + ' ' + (a.time || '99:99');
+    const kb = (b.date || '9999-99-99') + ' ' + (b.time || '99:99');
+    return ka.localeCompare(kb);
+  });
+  list.innerHTML = sorted.map(t => {
+    const color = subjectColor(t.subj);
+    const tag = t.subj
+      ? '<span class="tag" style="background:' + hexToRgba(color, .18) + ';color:' + color + '">' + esc(subjectLabel(t.subj, dict)) + '</span>'
+      : '';
+    const due = taskDue(t, dict);
+    const soon = !t.done && !t.checked && t.date && daysFromToday(t.date) <= 1;
+    const dueHtml = due ? '<span class="due' + (soon ? ' soon' : '') + '">' + clockSvg() + esc(due) + '</span>' : '';
+    const doneTag = t.done ? '<span class="tag-done">' + esc(dict.status_done) + '</span>' : '';
+    const cls = 'task' + ((t.checked || t.done) ? ' checked' : '') + (t.done ? ' done' : '');
+    const typeTag = '<span class="tag tag-type">' + esc(taskTypeLabel(t, dict)) + '</span>';
+    return '<div class="' + cls + '" data-id="' + t.id + '" data-type="' + esc(t.type || 'homework') + '" data-when="' + taskWhen(t) + '" data-done="' + (t.done ? 1 : 0) + '">' +
+      '<span class="checkbox"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg></span>' +
+      '<div class="task-body"><div class="task-title">' + esc(taskTitle(t, dict)) + '</div>' +
+      '<div class="task-meta">' + typeTag + tag + dueHtml + doneTag + '</div></div></div>';
+  }).join('');
+  applyFilter(currentFilter);
+}
+
+function renderSubjects(){
+  const dict = I18N[currentLang];
+  const grid = document.querySelector('#view-subjects .subject-grid');
+  if(!grid) return;
+  if(!state.subjects.length){
+    grid.innerHTML = '<div class="empty" style="grid-column:1/-1">' + esc(dict.empty_subjects) + '</div>';
+    return;
+  }
+  grid.innerHTML = state.subjects.map(s => {
+    const label = subjectLabel(s.id, dict);
+    return '<div class="subject-card" data-subj="' + s.id + '">' +
+      '<div class="subject-icon" style="background:' + hexToRgba(s.color, .18) + ';color:' + s.color + '">' + esc(label.slice(0, 2)) + '</div>' +
+      '<div class="subject-name">' + esc(label) + '</div>' +
+      '<div class="subject-teacher">' + esc(s.teacher || dict[s.teacherKey] || '') + '</div>' +
+      '<div class="subject-foot"><span class="subject-avg">' + fmtAvg(subjectAvg(s)) + '</span><span>' + esc(dict.avg_short) + '</span></div>' +
+      '</div>';
+  }).join('');
+}
+
+function subjectAvg(s){
+  if(!s.grades || !s.grades.length) return 0;
+  return s.grades.reduce((a, b) => a + b, 0) / s.grades.length;
+}
+function fmtAvg(n){ return n ? n.toFixed(2) : '—'; }
+
+function renderGrades(){
+  const dict = I18N[currentLang];
+  const cards = document.querySelectorAll('#view-grades .card');
+  const rowsCard = cards[cards.length - 1];
+  if(rowsCard && rowsCard !== cards[0]){
+    rowsCard.innerHTML = state.subjects.length ? state.subjects.map(s => {
+      const chips = s.grades.map((g, i) =>
+        '<span class="g g' + g + '" data-subj="' + s.id + '" data-i="' + i + '">' + g + '</span>'
+      ).join('');
+      return '<div class="grade-row" data-subj="' + s.id + '">' +
+        '<div class="grade-name"><span class="grade-dot" style="background:' + s.color + '"></span><span>' + esc(subjectLabel(s.id, dict)) + '</span></div>' +
+        '<div class="grade-chips">' + chips + '</div>' +
+        '<div class="grade-avg">' + fmtAvg(subjectAvg(s)) + '</div></div>';
+    }).join('') : '<div class="empty">' + esc(dict.empty_grades) + '</div>';
+  }
+  const all = [];
+  state.subjects.forEach(s => s.grades.forEach(g => all.push(g)));
+  const avg = all.length ? all.reduce((a, b) => a + b, 0) / all.length : 0;
+  const val = document.querySelector('#view-grades .summary-value');
+  const badge = document.querySelector('#view-grades .summary-badge');
+  if(val) val.textContent = avg ? avg.toFixed(2) : '—';
+  if(badge) badge.textContent = !avg ? '—' : (avg >= 5.5 ? dict.g_excellent : (avg >= 4.5 ? dict.g_verygood : dict.g_good));
+  renderSubjects();
+}
+
+function applyProfile(){
+  const dict = I18N[currentLang];
+  const name = state.profile.name || dict.student_name;
+  const cls = state.profile.cls || dict.grade;
+  document.querySelectorAll('.acc-name').forEach(el => { el.textContent = name; });
+  document.querySelectorAll('#view-settings .profile-card .set-title').forEach(el => { el.textContent = name; });
+  document.querySelectorAll('.acc-sub').forEach(el => { el.textContent = cls; });
+  document.querySelectorAll('#view-settings .profile-card .set-sub').forEach(el => { el.textContent = cls; });
+}
+
+/* ================== MENUS ================== */
+
+function openAccountMenu(x, y){
+  const dict = I18N[currentLang];
+  const r = document.getElementById('accountBtn').getBoundingClientRect();
+  const px = (x == null) ? Math.max(12, r.left) : x;
+  const py = (y == null) ? Math.max(12, r.top - 110) : y;
+  openCtx(px, py, [
+    { icon: ICON.user, label: dict.acc_profile, action: () => openProfileForm() },
+    { icon: ICON.gear, label: dict.nav_settings, action: () => setView('settings') }
+  ], dict.appName);
+}
+
+function openProfileForm(){
+  const dict = I18N[currentLang];
+  openModal({
+    title: dict.acc_profile,
+    fields: [
+      { key: 'name', label: dict.f_name, value: state.profile.name || dict.student_name },
+      { key: 'cls', label: dict.f_class, value: state.profile.cls || dict.grade }
+    ],
+    onSubmit: (v) => {
+      state.profile.name = v.name;
+      state.profile.cls = v.cls;
+      save();
+      applyProfile();
+      toast(dict.toast_saved);
+    }
+  });
+}
+
+/* ================== SCHEDULE PRESS ================== */
+function attachSchedulePress(){
+  const pane = document.getElementById('schedulePane');
+  if(!pane) return;
+  bindPress(pane, '.day-body', (el, x, y, ev) => {
+    const dict = I18N[currentLang];
+    const evtEl = ev && ev.target ? ev.target.closest('.evt') : null;
+    if(evtEl){
+      const idx = Number(evtEl.dataset.idx);
+      const lesson = dayLessons(currentDayIdx)[idx];
+      if(!lesson) return;
+      openCtx(x, y, [
+        { icon: ICON.edit, label: dict.act_edit, action: () => openLessonForm(currentDayIdx, lesson) },
+        { icon: ICON.copy, label: dict.act_duplicate, action: () => duplicateLesson(currentDayIdx, idx) },
+        { sep: true },
+        { icon: ICON.trash, label: dict.act_delete, danger: true, action: () => deleteLesson(currentDayIdx, idx) }
+      ]);
+    } else {
+      openCtx(x, y, [
+        { icon: ICON.plus, label: dict.act_new_lesson, action: () => openLessonForm(currentDayIdx, null) }
+      ], dict['dow_' + currentDayIdx]);
+    }
+  });
+}
+
+/* ================== SUBJECT / GRADE PRESS ================== */
+document.getElementById('view-subjects').addEventListener('click', (e) => {
+  if(suppressed()) return;
+  if(e.target.closest('.subject-card')) setView('grades');
+});
+
+bindPress(document.getElementById('view-subjects'), '.subject-card', (el, x, y) => {
+  const s = state.subjects.find(v => v.id === el.dataset.subj);
+  if(!s) return;
+  const dict = I18N[currentLang];
+  openCtx(x, y, [
+    { icon: ICON.star, label: dict.new_grade, action: () => openGradeForm(s.id, null) },
+    { icon: ICON.edit, label: dict.act_edit, action: () => openSubjectForm(s) },
+    { sep: true },
+    { icon: ICON.trash, label: dict.act_delete, danger: true,
+      action: () => { state.subjects = state.subjects.filter(v => v.id !== s.id); save(); renderGrades(); toast(dict.toast_deleted); } }
+  ], subjectLabel(s.id, dict));
+});
+
+document.getElementById('view-grades').addEventListener('click', (e) => {
+  if(suppressed()) return;
+  const g = e.target.closest('.g');
+  if(g) openGradeForm(g.dataset.subj, Number(g.dataset.i));
+});
+
+bindPress(document.getElementById('view-grades'), '.g', (el, x, y) => {
+  const s = state.subjects.find(v => v.id === el.dataset.subj);
+  if(!s) return;
+  const i = Number(el.dataset.i);
+  const dict = I18N[currentLang];
+  openCtx(x, y, [
+    { icon: ICON.edit, label: dict.act_edit_grade, action: () => openGradeForm(s.id, i) },
+    { sep: true },
+    { icon: ICON.trash, label: dict.act_delete, danger: true,
+      action: () => { s.grades.splice(i, 1); save(); renderGrades(); toast(dict.toast_deleted); } }
+  ], subjectLabel(s.id, dict) + ' · ' + el.textContent);
+});
+
+bindPress(document.getElementById('view-grades'), '.grade-row', (el, x, y) => {
+  const s = state.subjects.find(v => v.id === el.dataset.subj);
+  if(!s) return;
+  const dict = I18N[currentLang];
+  openCtx(x, y, [
+    { icon: ICON.star, label: dict.new_grade, action: () => openGradeForm(s.id, null) },
+    { icon: ICON.edit, label: dict.act_edit, action: () => openSubjectForm(s) }
+  ], subjectLabel(s.id, dict));
+});
+
+/* ================== VIEW-LEVEL LONG PRESS ================== */
+function openViewActions(x, y){
+  const dict = I18N[currentLang];
+  const items = [];
+  if(currentView === 'tasks'){
+    items.push({ icon: ICON.plus, label: dict.new_task, action: () => openTaskForm(null) });
+  } else if(currentView === 'schedule'){
+    items.push({ icon: ICON.plus, label: dict.act_new_lesson, action: () => openLessonForm(currentDayIdx, null) });
+  } else if(currentView === 'subjects'){
+    items.push({ icon: ICON.plus, label: dict.new_subject, action: () => openSubjectForm(null) });
+    items.push({ icon: ICON.star, label: dict.new_grade, action: () => openGradeForm((state.subjects[0] || {}).id, null) });
+  } else if(currentView === 'grades'){
+    items.push({ icon: ICON.star, label: dict.new_grade, action: () => openGradeForm((state.subjects[0] || {}).id, null) });
+    items.push({ icon: ICON.plus, label: dict.new_subject, action: () => openSubjectForm(null) });
+  } else if(currentView === 'calendar'){
+    items.push({ icon: ICON.plus, label: dict.act_new_event, action: () => openEventForm(null, selectedDate) });
+    items.push({ icon: ICON.check, label: dict.act_new_task, action: () => openTaskForm(null, selectedDate) });
+  } else if(currentView === 'ai'){
+    if(state.chat.length){
+      items.push({ icon: ICON.trash, label: dict.act_clear_chat, danger: true, action: () => clearChat() });
+    }
+  }
+  if(!items.length) return;
+  openCtx(x, y, items, dict['nav_' + currentView]);
+}
+
+/* One fallback binder on the whole scroll area: covers the empty space under
+   every list AND the padding around it. Items that own a richer menu are
+   listed in CONTENT_IGNORE and are skipped here. */
+const CONTENT_IGNORE = [
+  '.task', '.chip',
+  '.subject-card',
+  '.g', '.grade-row',
+  '.cal-day', '.event-row', '.cal-nav', '.cal-head', '.cal-title',
+  '.day-body', '.day-tabs', '.day-tab', '.week-arrow', '.wk-col', '.wk-ev', '.evt',
+  '.msg', '.chat-input',
+  '.modal-backdrop', '.ctx-menu'
+].join(', ');
+bindPress(document.querySelector('.content'), '.content', (el, x, y) => openViewActions(x, y), CONTENT_IGNORE);
+bindPress(document.getElementById('accountBtn'), '#accountBtn', (el, x, y) => openAccountMenu(x, y));
+bindPress(viewTitle, 'h1', (el, x, y) => openViewActions(x, y));
+
+/* ================== KEYBOARD (desktop) ================== */
+document.addEventListener('keydown', (e) => {
+  const t = e.target;
+  const typing = t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.tagName === 'SELECT' || t.isContentEditable);
+  if(typing || ctxRefs) return;
+
+  /* Ctrl/Cmd+B or [ / ] — collapse / expand the sidebar */
+  if(((e.ctrlKey || e.metaKey) && (e.key === 'b' || e.key === 'B')) || e.key === '[' || e.key === ']'){
+    e.preventDefault();
+    toggleSidebar();
+    return;
+  }
+
+  /* Alt+← / Alt+→ — previous / next day (schedule) or month (calendar) */
+  if(e.altKey && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')){
+    const forward = e.key === 'ArrowRight';
+    if(currentView === 'schedule'){
+      e.preventDefault();
+      if(forward){
+        if(currentDayIdx < 6) goToDay(currentDayIdx + 1, 'left');
+        else { currentDayIdx = 0; shiftWeek(1); }
+      } else {
+        if(currentDayIdx > 0) goToDay(currentDayIdx - 1, 'right');
+        else { currentDayIdx = 6; shiftWeek(-1); }
+      }
+    } else if(currentView === 'calendar'){
+      e.preventDefault();
+      shiftMonth(forward ? 1 : -1);
+    }
+  }
+});
+
+/* ================== INIT ================== */
+applyTheme();
+applyLang(currentLang || 'en');
+if(!isMobile() && state && state.collapsed) sidebar.classList.add('collapsed');
+attachCalendarSwipe();
+const weekPrevBtn = document.getElementById('weekPrev');
+const weekNextBtn = document.getElementById('weekNext');
+if(weekPrevBtn) weekPrevBtn.addEventListener('click', () => { cancelPress(); shiftWeek(-1); });
+if(weekNextBtn) weekNextBtn.addEventListener('click', () => { cancelPress(); shiftWeek(1); });
+
+/* re-render the week grid when crossing the desktop/mobile breakpoint */
+let weekMode = window.matchMedia('(min-width:900px)').matches;
+window.addEventListener('resize', () => {
+  const nowMode = window.matchMedia('(min-width:900px)').matches;
+  if(nowMode !== weekMode){
+    weekMode = nowMode;
+    renderWeek();
+    renderDay(null);
+  }
+});
+watchScrollbar(document.querySelector('.content'));
+watchScrollbar(document.getElementById('chatMessages'));
+setView(state.view || 'tasks');
+</script>
+</body>
+</html>
