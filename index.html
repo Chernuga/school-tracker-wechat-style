@@ -165,11 +165,10 @@
   }
   .view{display:none;width:100%;flex:0 0 auto;}
   .view.active{display:block;animation:viewIn .26s cubic-bezier(.22,.61,.36,1);}
-  /* Tasks view stretches to fill the content area, so the blank space below
-     the list belongs to #view-tasks and can be long-pressed. */
-  #view-tasks.active{display:flex;flex-direction:column;flex:1 1 auto;min-height:0;}
-  #view-subjects.active,
-  #view-grades.active{display:flex;flex-direction:column;flex:1 1 auto;min-height:0;}
+  /* Views keep their natural height so long lists scroll inside .content
+     instead of being clipped by a stretched flex box. The blank space below a
+     short list is still long-pressable — the .content fallback binder covers
+     the whole scroll area, padding included. */
   #view-ai.active{display:flex;flex-direction:column;flex:1 1 auto;min-height:0;}
   @keyframes viewIn{from{opacity:0;transform:translateY(8px);}to{opacity:1;transform:translateY(0);}}
 
@@ -407,9 +406,9 @@
   .summary-badge{background:rgba(255,255,255,.2);padding:6px 14px;border-radius:999px;font-size:12px;font-weight:600;}
   .grade-row{display:flex;align-items:center;gap:12px;padding:13px 16px;border-bottom:1px solid var(--line);}
   .grade-row:last-child{border-bottom:none;}
-  .grade-name{flex:1;font-size:13.5px;font-weight:500;display:flex;align-items:center;gap:9px;min-width:0;}
+  .grade-name{flex:1;font-size:13.5px;font-weight:500;display:flex;align-items:center;gap:9px;min-width:0;overflow-wrap:anywhere;}
   .grade-dot{width:8px;height:8px;border-radius:50%;flex-shrink:0;}
-  .grade-chips{display:flex;gap:6px;}
+  .grade-chips{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end;flex-shrink:0;}
   .g{min-width:26px;height:26px;padding:0 6px;border-radius:8px;display:grid;place-items:center;font-size:12.5px;font-weight:600;animation:popIn .25s cubic-bezier(.34,1.56,.64,1);}
   @keyframes popIn{from{opacity:0;transform:scale(.85);}to{opacity:1;transform:scale(1);}}
   .g6{background:var(--green);color:#fff;}
