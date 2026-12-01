@@ -412,9 +412,7 @@
   .g{min-width:26px;height:26px;padding:0 6px;border-radius:8px;display:grid;place-items:center;font-size:12.5px;font-weight:600;animation:popIn .25s cubic-bezier(.34,1.56,.64,1);}
   .g-wrap{display:inline-flex;flex-direction:column;align-items:center;gap:2px;}
   .g-date{font-size:9px;color:var(--muted);line-height:1;white-space:nowrap;}
-  .row-del{width:28px;height:28px;border-radius:8px;border:none;background:transparent;color:var(--muted);display:grid;place-items:center;cursor:pointer;flex-shrink:0;transition:background .14s ease,color .14s ease;}
-  .row-del svg{width:14px;height:14px;}
-  .row-del:hover{background:var(--card-2);color:#ff6b5e;}
+
   @keyframes popIn{from{opacity:0;transform:scale(.85);}to{opacity:1;transform:scale(1);}}
   .g6{background:var(--green);color:#fff;}
   .g5{background:rgba(7,193,96,.18);color:#3ddc84;}
@@ -3102,10 +3100,7 @@ function renderGrades(){
       return '<div class="grade-row" data-subj="' + s.id + '">' +
         '<div class="grade-name"><span class="grade-dot" style="background:' + s.color + '"></span><span>' + esc(subjectLabel(s.id, dict)) + '</span></div>' +
         '<div class="grade-chips">' + chips + '</div>' +
-        '<div class="grade-avg">' + fmtAvg(subjectAvg(s)) + '</div>' +
-        '<button class="row-del" data-del-subject="' + s.id + '" title="' + esc(dict.act_delete) + '" aria-label="' + esc(dict.act_delete) + '">' +
-          '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6M14 11v6"/></svg>' +
-        '</button></div>';
+        '<div class="grade-avg">' + fmtAvg(subjectAvg(s)) + '</div></div>';
     }).join('') : '<div class="empty">' + esc(dict.empty_grades) + '</div>';
   }
   const all = [];
@@ -3457,8 +3452,6 @@ function deleteSubject(id){
 
 document.getElementById('view-grades').addEventListener('click', (e) => {
   if(suppressed()) return;
-  const del = e.target.closest('[data-del-subject]');
-  if(del){ deleteSubject(del.dataset.delSubject); return; }
   const g = e.target.closest('.g');
   if(g) openGradeForm(g.dataset.subj, Number(g.dataset.i));
 });
@@ -3523,7 +3516,7 @@ function openViewActions(x, y){
 const CONTENT_IGNORE = [
   '.task', '.chip',
   '.subject-card',
-  '.g', '.grade-row', '.row-del', '.g-wrap',
+  '.g', '.grade-row', '.g-wrap',
   '.cal-day', '.event-row', '.cal-nav', '.cal-head', '.cal-title',
   '.day-body', '.day-tabs', '.day-tab', '.week-arrow', '.wk-col', '.wk-ev', '.evt',
   '.msg', '.chat-input',
