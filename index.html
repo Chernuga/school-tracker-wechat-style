@@ -410,6 +410,11 @@
   .grade-dot{width:8px;height:8px;border-radius:50%;flex-shrink:0;}
   .grade-chips{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end;flex-shrink:0;}
   .g{min-width:26px;height:26px;padding:0 6px;border-radius:8px;display:grid;place-items:center;font-size:12.5px;font-weight:600;animation:popIn .25s cubic-bezier(.34,1.56,.64,1);}
+  .g-wrap{display:inline-flex;flex-direction:column;align-items:center;gap:2px;}
+  .g-date{font-size:9px;color:var(--muted);line-height:1;white-space:nowrap;}
+  .row-del{width:28px;height:28px;border-radius:8px;border:none;background:transparent;color:var(--muted);display:grid;place-items:center;cursor:pointer;flex-shrink:0;transition:background .14s ease,color .14s ease;}
+  .row-del svg{width:14px;height:14px;}
+  .row-del:hover{background:var(--card-2);color:#ff6b5e;}
   @keyframes popIn{from{opacity:0;transform:scale(.85);}to{opacity:1;transform:scale(1);}}
   .g6{background:var(--green);color:#fff;}
   .g5{background:rgba(7,193,96,.18);color:#3ddc84;}
@@ -847,6 +852,17 @@
             <div class="switch on"></div>
           </div>
         </div>
+
+        <div class="section-title" data-i18n="set_data">Данни</div>
+        <div class="card settings-card">
+          <div class="set-row" id="exportRow">
+            <div class="set-text">
+              <div class="set-title" data-i18n="act_export">Изнеси данните</div>
+              <div class="set-sub" data-i18n="act_export_sub">Изтегли всичко като JSON файл</div>
+            </div>
+            <button class="ghost-btn" id="exportBtn" data-i18n="act_export_btn">Изнеси</button>
+          </div>
+        </div>
       </div>
 
     </section>
@@ -890,6 +906,9 @@ const I18N = {
     act_done:'Маркирай като готово', act_undone:'Маркирай като незавършено', act_edit:'Редактирай',
     act_delete:'Изтрий', act_duplicate:'Дублирай', act_edit_grade:'Редактирай оценката',
     act_copy:'Копирай', act_clear_chat:'Изчисти разговора', toast_copied:'Копирано',
+    act_export:'Изнеси данните', act_export_sub:'Изтегли всичко като JSON файл', act_export_btn:'Изнеси',
+    act_export_json:'Изнеси като JSON', toast_exported:'Данните са изнесени',
+    set_data:'Данни',
     act_new_lesson:'Нов час', act_new_event:'Ново събитие', act_new_task:'Нова задача',
     new_task:'Нова задача', new_event:'Ново събитие', new_grade:'Нова оценка', new_subject:'Нов предмет', new_lesson:'Нов час',
     f_title:'Заглавие', f_title_ph:'Напр. Домашно по математика', f_subject:'Предмет', f_group:'Тип',
@@ -950,6 +969,9 @@ const I18N = {
     act_done:'Mark as done', act_undone:'Mark as not done', act_edit:'Edit',
     act_delete:'Delete', act_duplicate:'Duplicate', act_edit_grade:'Edit grade',
     act_copy:'Copy', act_clear_chat:'Clear conversation', toast_copied:'Copied',
+    act_export:'Export data', act_export_sub:'Download everything as a JSON file', act_export_btn:'Export',
+    act_export_json:'Export as JSON', toast_exported:'Data exported',
+    set_data:'Data',
     act_new_lesson:'New lesson', act_new_event:'New event', act_new_task:'New task',
     new_task:'New task', new_event:'New event', new_grade:'New grade', new_subject:'New subject', new_lesson:'New lesson',
     f_title:'Title', f_title_ph:'e.g. Math homework', f_subject:'Subject', f_group:'Type',
@@ -1010,6 +1032,9 @@ const I18N = {
     act_done:'标记为已完成', act_undone:'标记为未完成', act_edit:'编辑',
     act_delete:'删除', act_duplicate:'复制', act_edit_grade:'编辑成绩',
     act_copy:'复制文本', act_clear_chat:'清除对话', toast_copied:'已复制',
+    act_export:'导出数据', act_export_sub:'将所有数据下载为 JSON 文件', act_export_btn:'导出',
+    act_export_json:'导出为 JSON', toast_exported:'数据已导出',
+    set_data:'数据',
     act_new_lesson:'添加课程', act_new_event:'新建事件', act_new_task:'新建任务',
     new_task:'新建任务', new_event:'新建事件', new_grade:'新成绩', new_subject:'新科目', new_lesson:'新课程',
     f_title:'标题', f_title_ph:'例如：数学作业', f_subject:'科目', f_group:'类型',
@@ -1041,7 +1066,7 @@ const I18N = {
 };
 
 /* ================== STATE ================== */
-const STORE_KEY = 'schoolDiary.v8';
+const STORE_KEY = 'schoolDiary.v9';
 let state = null;
 
 function isoLocal(d){
@@ -1087,6 +1112,11 @@ function loadState(){
   });
   (state.subjects || []).forEach(s => {
     if(!s.group) s.group = 'school';
+    if(!Array.isArray(s.grades)) s.grades = [];
+    s.grades = s.grades.map(function(x){
+      if(x && typeof x === 'object') return { g: Number(x.g), date: x.date || '' };
+      return { g: Number(x), date: '' };
+    });
   });
 }
 function save(){
@@ -1216,6 +1246,7 @@ function toast(msg){
 }
 document.getElementById('accountBtn').addEventListener('click', () => { if(!suppressed()) openAccountMenu(); });
 document.getElementById('editProfile').addEventListener('click', () => { if(!suppressed()) openProfileForm(); });
+document.getElementById('exportBtn').addEventListener('click', () => { if(!suppressed()) exportData(); });
 
 /* ================== THEME ================== */
 function applyTheme(){
@@ -2850,15 +2881,17 @@ function openGradeForm(subjId, index){
   const isNew = (index === null || index === undefined);
   openModal({
     title: (isNew ? dict.new_grade : dict.act_edit_grade) + ' · ' + subjectLabel(s.id, dict),
-    fields: [{
-      key: 'g', label: dict.f_grade, type: 'select',
-      value: isNew ? 6 : s.grades[index],
-      options: [6, 5, 4, 3, 2].map(n => ({ value: n, label: String(n) }))
-    }],
+    fields: [
+      { key: 'g', label: dict.f_grade, type: 'select',
+        value: isNew ? 6 : Number(s.grades[index].g),
+        options: [6, 5, 4, 3, 2].map(n => ({ value: n, label: String(n) })) },
+      { key: 'date', label: dict.f_date, type: 'date',
+        value: isNew ? isoLocal(new Date()) : (s.grades[index].date || '') }
+    ],
     onSubmit: (v) => {
-      const g = Number(v.g);
-      if(isNew) s.grades.push(g);
-      else s.grades[index] = g;
+      const entry = { g: Number(v.g), date: v.date || '' };
+      if(isNew) s.grades.push(entry);
+      else s.grades[index] = entry;
       save();
       renderGrades();
       toast(dict.toast_saved);
@@ -3014,7 +3047,7 @@ function renderSubjects(){
 
 function subjectAvg(s){
   if(!s.grades || !s.grades.length) return 0;
-  return s.grades.reduce((a, b) => a + b, 0) / s.grades.length;
+  return s.grades.reduce((a, b) => a + (Number(b.g) || 0), 0) / s.grades.length;
 }
 function fmtAvg(n){ return n ? n.toFixed(2) : '—'; }
 
@@ -3024,13 +3057,20 @@ function renderGrades(){
   const rowsCard = cards[cards.length - 1];
   if(rowsCard && rowsCard !== cards[0]){
     rowsCard.innerHTML = state.subjects.length ? state.subjects.map(s => {
-      const chips = s.grades.map((g, i) =>
-        '<span class="g g' + g + '" data-subj="' + s.id + '" data-i="' + i + '">' + g + '</span>'
-      ).join('');
+      const chips = s.grades.map((it, i) => {
+        const g = Number(it.g);
+        const d = it.date ? '<span class="g-date">' + esc(fmtDate(it.date, dict)) + '</span>' : '';
+        return '<span class="g-wrap">' +
+          '<span class="g g' + g + '" data-subj="' + s.id + '" data-i="' + i + '">' + g + '</span>' + d +
+          '</span>';
+      }).join('');
       return '<div class="grade-row" data-subj="' + s.id + '">' +
         '<div class="grade-name"><span class="grade-dot" style="background:' + s.color + '"></span><span>' + esc(subjectLabel(s.id, dict)) + '</span></div>' +
         '<div class="grade-chips">' + chips + '</div>' +
-        '<div class="grade-avg">' + fmtAvg(subjectAvg(s)) + '</div></div>';
+        '<div class="grade-avg">' + fmtAvg(subjectAvg(s)) + '</div>' +
+        '<button class="row-del" data-del-subject="' + s.id + '" title="' + esc(dict.act_delete) + '" aria-label="' + esc(dict.act_delete) + '">' +
+          '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6M14 11v6"/></svg>' +
+        '</button></div>';
     }).join('') : '<div class="empty">' + esc(dict.empty_grades) + '</div>';
   }
   const all = [];
@@ -3064,6 +3104,45 @@ function openAccountMenu(x, y){
     { icon: ICON.user, label: dict.acc_profile, action: () => openProfileForm() },
     { icon: ICON.gear, label: dict.nav_settings, action: () => setView('settings') }
   ], dict.appName);
+}
+
+function exportData(){
+  const dict = I18N[currentLang];
+  const payload = {
+    app: 'schoolDiary',
+    version: 1,
+    exportedAt: new Date().toISOString(),
+    data: state
+  };
+  const json = JSON.stringify(payload, null, 2);
+  const stamp = isoLocal(new Date());
+
+  /* Desktop / modern mobile: real file download */
+  try{
+    const blob = new Blob([json], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'school-diary-' + stamp + '.json';
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    toast(dict.toast_exported);
+    return;
+  }catch(e){}
+
+  copyText(json);
+}
+
+function openExportMenu(x, y){
+  const dict = I18N[currentLang];
+  const px = (x == null) ? Math.max(12, window.innerWidth - 220) : x;
+  const py = (y == null) ? Math.max(12, 80) : y;
+  openCtx(px, py, [
+    { icon: ICON.copy, label: dict.act_export_json, action: () => exportData() },
+    { icon: ICON.copy, label: dict.act_copy, action: () => copyText(JSON.stringify(state, null, 2)) }
+  ]);
 }
 
 function openProfileForm(){
@@ -3128,8 +3207,25 @@ bindPress(document.getElementById('view-subjects'), '.subject-card', (el, x, y) 
   ], subjectLabel(s.id, dict));
 });
 
+function deleteSubject(id){
+  const dict = I18N[currentLang];
+  state.subjects = state.subjects.filter(v => v.id !== id);
+  state.tasks.forEach(t => { if(t.subj === id) t.subj = null; });
+  state.schedule.forEach(day => { day.forEach(l => { if(l.subj === id) l.subj = null; }); });
+  state.events.forEach(ev => { if(ev.subj === id) ev.subj = null; });
+  save();
+  renderGrades();
+  renderTasks();
+  renderCalendar();
+  renderDay(null);
+  renderWeek();
+  toast(dict.toast_deleted);
+}
+
 document.getElementById('view-grades').addEventListener('click', (e) => {
   if(suppressed()) return;
+  const del = e.target.closest('[data-del-subject]');
+  if(del){ deleteSubject(del.dataset.delSubject); return; }
   const g = e.target.closest('.g');
   if(g) openGradeForm(g.dataset.subj, Number(g.dataset.i));
 });
@@ -3153,8 +3249,10 @@ bindPress(document.getElementById('view-grades'), '.grade-row', (el, x, y) => {
   const dict = I18N[currentLang];
   openCtx(x, y, [
     { icon: ICON.star, label: dict.new_grade, action: () => openGradeForm(s.id, null) },
-    { icon: ICON.edit, label: dict.act_edit, action: () => openSubjectForm(s) }
-  ], subjectLabel(s.id, dict));
+    { icon: ICON.edit, label: dict.act_edit, action: () => openSubjectForm(s) },
+    { sep: true },
+    { icon: ICON.trash, label: dict.act_delete, danger: true, action: () => deleteSubject(s.id) }
+  ]);
 });
 
 /* ================== VIEW-LEVEL LONG PRESS ================== */
@@ -3178,6 +3276,8 @@ function openViewActions(x, y){
     if(state.chat.length){
       items.push({ icon: ICON.trash, label: dict.act_clear_chat, danger: true, action: () => clearChat() });
     }
+  } else if(currentView === 'settings'){
+    items.push({ icon: ICON.copy, label: dict.act_export_json, action: () => exportData() });
   }
   if(!items.length) return;
   openCtx(x, y, items, dict['nav_' + currentView]);
@@ -3189,7 +3289,7 @@ function openViewActions(x, y){
 const CONTENT_IGNORE = [
   '.task', '.chip',
   '.subject-card',
-  '.g', '.grade-row',
+  '.g', '.grade-row', '.row-del', '.g-wrap',
   '.cal-day', '.event-row', '.cal-nav', '.cal-head', '.cal-title',
   '.day-body', '.day-tabs', '.day-tab', '.week-arrow', '.wk-col', '.wk-ev', '.evt',
   '.msg', '.chat-input',
