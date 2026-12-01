@@ -1,0 +1,571 @@
+<!DOCTYPE html>
+<html lang="bg" data-theme="dark">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Shkolo → School Diary</title>
+<style>
+  :root{
+    --green:#07c160;--green-dark:#06ad56;--green-soft:rgba(7,193,96,.15);
+    --bg:#141414;--card:#1e1e1e;--card-2:#242424;
+    --text:#e9e9e9;--text-soft:#b9b9b9;--muted:#7d7d7d;
+    --line:#2a2a2a;--radius:12px;
+    --amber:#e0a03d;--red:#ff6b5e;
+  }
+  *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;}
+  body{
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+    background:var(--bg);color:var(--text);font-size:14px;line-height:1.45;
+    -webkit-font-smoothing:antialiased;padding:20px 16px 64px;
+  }
+  .wrap{max-width:880px;margin:0 auto;display:flex;flex-direction:column;gap:14px;}
+
+  header{display:flex;align-items:center;gap:12px;padding:4px 2px 6px;}
+  .logo{
+    width:38px;height:38px;border-radius:11px;flex-shrink:0;
+    background:linear-gradient(135deg,#07c160,#04a34f);
+    display:grid;place-items:center;color:#fff;font-weight:700;font-size:16px;
+  }
+  header h1{font-size:17px;font-weight:600;letter-spacing:-.2px;}
+  header p{font-size:12px;color:var(--muted);margin-top:1px;}
+
+  .card{background:var(--card);border-radius:var(--radius);padding:16px;}
+  .card h2{font-size:12px;font-weight:700;color:var(--muted);text-transform:uppercase;
+    letter-spacing:.6px;margin-bottom:10px;display:flex;align-items:center;justify-content:space-between;gap:10px;}
+
+  textarea{
+    width:100%;border:1px solid var(--line);border-radius:10px;background:var(--card-2);
+    color:var(--text);font:inherit;font-size:12.5px;padding:11px 12px;resize:vertical;
+    outline:none;transition:border-color .15s ease;
+  }
+  textarea:focus{border-color:var(--green);}
+  #src{height:150px;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;}
+  #out{height:150px;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:12px;}
+
+  .row{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:10px;}
+  .muted{color:var(--muted);font-size:12px;}
+
+  .btn{
+    padding:9px 16px;border-radius:10px;border:none;font:inherit;font-size:13px;font-weight:600;
+    cursor:pointer;background:var(--card-2);color:var(--text);
+    transition:background .15s ease,transform .1s ease;
+  }
+  .btn:hover{background:var(--line);}
+  .btn:active{transform:scale(.97);}
+  .btn.primary{background:var(--green);color:#fff;}
+  .btn.primary:hover{background:var(--green-dark);}
+  .btn:disabled{opacity:.45;cursor:not-allowed;transform:none;}
+  .btn.sm{padding:6px 12px;font-size:12px;font-weight:500;}
+
+  .file-btn{
+    display:inline-flex;align-items:center;gap:7px;padding:9px 16px;border-radius:10px;
+    background:var(--card-2);font-size:13px;font-weight:500;cursor:pointer;
+    transition:background .15s ease;
+  }
+  .file-btn:hover{background:var(--line);}
+  .file-btn input{display:none;}
+
+  .check{display:flex;align-items:center;gap:9px;padding:7px 0;font-size:13px;cursor:pointer;color:var(--text-soft);}
+  .check input{
+    appearance:none;-webkit-appearance:none;width:17px;height:17px;flex-shrink:0;
+    border-radius:5px;border:1.5px solid #5b5b5b;background:transparent;cursor:pointer;
+    display:grid;place-items:center;transition:background .15s ease,border-color .15s ease;
+  }
+  .check input:checked{background:var(--green);border-color:var(--green);}
+  .check input:checked::after{
+    content:"";width:9px;height:5px;border-left:2px solid #fff;border-bottom:2px solid #fff;
+    transform:translateY(-1px) rotate(-45deg);
+  }
+
+  .preview{display:flex;flex-direction:column;gap:1px;}
+  .srow{display:flex;align-items:flex-start;gap:11px;padding:10px 2px;border-bottom:1px solid var(--line);}
+  .srow:last-child{border-bottom:none;}
+  .dot{width:9px;height:9px;border-radius:50%;flex-shrink:0;margin-top:6px;}
+  .sname{font-size:13px;font-weight:500;min-width:0;overflow-wrap:anywhere;}
+  .schips{display:flex;gap:5px;flex-wrap:wrap;margin-top:5px;}
+  .g{min-width:24px;height:24px;padding:0 6px;border-radius:7px;display:grid;place-items:center;
+    font-size:12px;font-weight:600;}
+  .g6{background:var(--green);color:#fff;}
+  .g5{background:rgba(7,193,96,.18);color:#3ddc84;}
+  .g4{background:rgba(255,213,0,.16);color:#e3c200;}
+  .g3{background:rgba(255,152,0,.16);color:#ff9f2e;}
+  .g2{background:rgba(217,48,37,.16);color:#ff6b5e;}
+  .gcount{font-size:11px;color:var(--muted);margin-left:auto;flex-shrink:0;white-space:nowrap;padding-top:5px;}
+
+  .empty{padding:26px 10px;text-align:center;color:var(--muted);font-size:12.5px;}
+  .status{font-size:12.5px;margin-top:10px;min-height:18px;}
+  .status.ok{color:var(--green);}
+  .status.warn{color:var(--amber);}
+  .status.err{color:var(--red);}
+
+  details{border-top:1px solid var(--line);margin-top:12px;padding-top:12px;}
+  details summary{font-size:12.5px;color:var(--text-soft);cursor:pointer;list-style:none;}
+  details summary::-webkit-details-marker{display:none;}
+  details summary::before{content:"▸ ";color:var(--muted);}
+  details[open] summary::before{content:"▾ ";}
+  details textarea{height:90px;margin-top:10px;}
+
+  .foot{font-size:11.5px;color:var(--muted);line-height:1.6;padding:0 2px;}
+  .foot code{background:var(--card-2);padding:1px 5px;border-radius:4px;font-size:11px;}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header>
+    <div class="logo">Ш</div>
+    <div>
+      <h1>Shkolo → School Diary</h1>
+      <p>Преобразува оценките от Школо в JSON за приложението</p>
+    </div>
+  </header>
+
+  <section class="card">
+    <h2>1 · Shkolo HTML <button class="btn sm" id="clearBtn">Изчисти</button></h2>
+    <textarea id="src" spellcheck="false"
+      placeholder="Постави HTML на страницата с оценките (целия &lt;div class=&quot;portlet gradesBody&quot;&gt;… или само &lt;table id=&quot;tableGrades&quot;&gt;…)"></textarea>
+    <div class="row">
+      <label class="file-btn">
+        Избери файл…
+        <input type="file" id="file" accept=".html,.htm,text/html" />
+      </label>
+      <span class="muted" id="srcInfo">няма данни</span>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>2 · Настройки</h2>
+    <label class="check"><input type="checkbox" id="optSkipEmpty" checked /> Пропусни предметите без оценки</label>
+    <label class="check"><input type="checkbox" id="optTerm" /> Включи срочните оценки</label>
+    <label class="check"><input type="checkbox" id="optAnnual" /> Включи годишните оценки</label>
+  </section>
+
+  <section class="card">
+    <h2>3 · Преглед</h2>
+    <div class="preview" id="preview"><div class="empty">Още нищо не е разчетено</div></div>
+  </section>
+
+  <section class="card">
+    <h2>4 · Резултат</h2>
+    <div class="row">
+      <button class="btn primary" id="dlBtn" disabled>Изтегли JSON</button>
+      <button class="btn" id="copyBtn" disabled>Копирай</button>
+      <button class="btn" id="saveBtn" disabled>Запиши в приложението</button>
+    </div>
+    <textarea id="out" readonly spellcheck="false" placeholder="JSON…"></textarea>
+    <div class="status" id="status"></div>
+
+    <details>
+      <summary>Обедини със съществуващ експорт (по избор)</summary>
+      <textarea id="merge" spellcheck="false" placeholder="Постави school-diary-….json тук"></textarea>
+    </details>
+  </section>
+
+  <p class="foot">
+    Как: отвори Школо → Оценки, натисни <code>Ctrl+U</code> (или десен бутон → „View source“),
+    копирай съдържанието на <code>&lt;div class="portlet gradesBody"&gt;…&lt;/div&gt;</code> и го постави по-горе.
+    Ако си запазил страницата като <code>.html</code>, просто я зареди с бутона „Избери файл“.
+  </p>
+
+</div>
+
+<script>
+/* ================== CONSTANTS ================== */
+const PALETTE = ['#0f9d58','#c2185b','#1976d2','#b26a00','#00897b','#7b1fa2',
+                 '#455a64','#e64a19','#388e3c','#ad1457','#0288d1','#f9a825'];
+const APP_KEY = 'schoolDiary.v9';   /* must match STORE_KEY in index.html */
+
+/* ================== ELEMENTS ================== */
+const srcEl     = document.getElementById('src');
+const outEl     = document.getElementById('out');
+const mergeEl   = document.getElementById('merge');
+const previewEl = document.getElementById('preview');
+const statusEl  = document.getElementById('status');
+const srcInfo   = document.getElementById('srcInfo');
+const dlBtn     = document.getElementById('dlBtn');
+const copyBtn   = document.getElementById('copyBtn');
+const saveBtn   = document.getElementById('saveBtn');
+const optSkipEmpty = document.getElementById('optSkipEmpty');
+const optTerm      = document.getElementById('optTerm');
+const optAnnual    = document.getElementById('optAnnual');
+
+let parsedSubjects = [];
+
+/* ================== HELPERS ================== */
+function normName(s){
+  return String(s == null ? '' : s).replace(/\s+/g, ' ').trim();
+}
+
+/* "6" → 6 · "6+" → 6 · "5,79" → 5.79 · "" → null */
+function parseNum(txt){
+  const m = String(txt == null ? '' : txt).replace(',', '.').match(/-?\d+(?:\.\d+)?/);
+  return m ? Number(m[0]) : null;
+}
+
+/* grades must be whole numbers 2…6 for the app's colour classes */
+function clampGrade(v){
+  if(v == null) return null;
+  const n = Math.round(v);
+  return (n >= 2 && n <= 6) ? n : null;
+}
+
+/* Shkolo puts the date in various attributes depending on version */
+function dateFromEl(el){
+  if(!el || typeof el.getAttribute !== 'function') return '';
+  const attrs = ['data-date','data-created','data-modified','datetime','title'];
+  for(let i = 0; i < attrs.length; i++){
+    const v = el.getAttribute(attrs[i]);
+    if(!v) continue;
+    let m = v.match(/(\d{4})-(\d{1,2})-(\d{1,2})/);
+    if(m) return m[1] + '-' + String(m[2]).padStart(2,'0') + '-' + String(m[3]).padStart(2,'0');
+    m = v.match(/(\d{1,2})[.\/](\d{1,2})[.\/](\d{4})/);
+    if(m) return m[3] + '-' + String(m[2]).padStart(2,'0') + '-' + String(m[1]).padStart(2,'0');
+  }
+  return '';
+}
+
+/* ================== PARSING ================== */
+function collectRows(html){
+  let doc = new DOMParser().parseFromString(html, 'text/html');
+
+  let rows = doc.querySelectorAll('tr.compactTableRow');
+  if(rows.length) return Array.prototype.slice.call(rows);
+
+  const table = doc.querySelector('#tableGrades');
+  if(table){
+    rows = table.querySelectorAll('tbody tr');
+    if(rows.length) return Array.prototype.slice.call(rows);
+  }
+
+  /* last resort: the user pasted bare <tr> fragments, which the HTML parser
+     drops outside a table — wrap and retry */
+  doc = new DOMParser().parseFromString('<table><tbody>' + html + '</tbody></table>', 'text/html');
+  return Array.prototype.slice.call(doc.querySelectorAll('tbody tr'));
+}
+
+function subjectNameFromRow(row){
+  const tds = row.querySelectorAll('td');
+  if(tds.length < 2) return '';
+  /* Shkolo layout: [№] [Предмет] [ …grades… ] */
+  let name = normName(tds[1].textContent);
+  if(name) return name;
+  for(let i = 1; i < tds.length; i++){
+    const td = tds[i];
+    if(td.classList.contains('numVal') || td.classList.contains('annualAssessment') ||
+       td.classList.contains('term1') || td.classList.contains('term2')) continue;
+    const t = normName(td.textContent);
+    if(t) return t;
+  }
+  return '';
+}
+
+function gradesFromRow(row){
+  const out = [];
+  const cells = row.querySelectorAll('td.term1:not(.numVal), td.term2:not(.numVal)');
+  Array.prototype.forEach.call(cells, function(cell){
+    const els = cell.querySelectorAll('.grade');
+    Array.prototype.forEach.call(els, function(el){
+      const g = clampGrade(parseNum(el.textContent));
+      if(g != null) out.push({ g: g, date: dateFromEl(el) });
+    });
+  });
+  return out;
+}
+
+/* срочна / годишна — summary cells, included only when asked for */
+function summaryGrade(row, selector){
+  const cell = row.querySelector(selector);
+  if(!cell) return null;
+  const el = cell.querySelector('.grade');
+  return clampGrade(parseNum(el ? el.textContent : cell.textContent));
+}
+
+function parseHtml(html){
+  const rows = collectRows(html);
+  const opts = {
+    skipEmpty: optSkipEmpty.checked,
+    term: optTerm.checked,
+    annual: optAnnual.checked
+  };
+
+  const subjects = [];
+  let colorIdx = 0;
+
+  rows.forEach(function(row, i){
+    const name = subjectNameFromRow(row);
+    if(!name) return;
+
+    const grades = gradesFromRow(row);
+
+    if(opts.term){
+      const t1 = summaryGrade(row, 'td.numVal.term1');
+      const t2 = summaryGrade(row, 'td.numVal.term2');
+      if(t1 != null) grades.push({ g: t1, date: '' });
+      if(t2 != null) grades.push({ g: t2, date: '' });
+    }
+    if(opts.annual){
+      const a = summaryGrade(row, 'td.annualAssessment');
+      if(a != null) grades.push({ g: a, date: '' });
+    }
+
+    if(opts.skipEmpty && !grades.length) return;
+
+    const courseId = row.getAttribute('data-course-id');
+    subjects.push({
+      id: 'shk_' + (courseId ? String(courseId).replace(/[^0-9a-zA-Z]/g, '') : String(i + 1)),
+      name: name,
+      teacher: '',
+      group: 'school',
+      color: PALETTE[colorIdx++ % PALETTE.length],
+      grades: grades
+    });
+  });
+
+  return subjects;
+}
+
+/* ================== DATA SHAPES ================== */
+function blankData(){
+  return {
+    lang: 'en',
+    dark: true,
+    view: 'tasks',
+    flags: { tasks: true, classes: true, sound: false, sync: true },
+    profile: { name: '', cls: '' },
+    tasks: [],
+    subjects: [],
+    schedule: [[], [], [], [], [], [], []],
+    events: [],
+    chat: []
+  };
+}
+
+function normalizeGrades(list){
+  return (list || []).map(function(g){
+    if(g && typeof g === 'object') return { g: Number(g.g), date: g.date || '' };
+    return { g: Number(g), date: '' };
+  });
+}
+
+/* merge by subject name; existing colours and ids are kept */
+function mergeSubjects(base, incoming){
+  const out = (base || []).slice();
+  const byName = {};
+  out.forEach(function(s){
+    s.grades = normalizeGrades(s.grades);
+    byName[normName(s.name || '').toLowerCase()] = s;
+  });
+
+  let colorIdx = out.length;
+  incoming.forEach(function(s){
+    const key = normName(s.name).toLowerCase();
+    const hit = byName[key];
+    if(hit){
+      const seen = {};
+      hit.grades.forEach(function(g){ seen[g.g + '|' + (g.date || '')] = 1; });
+      s.grades.forEach(function(g){
+        const k = g.g + '|' + (g.date || '');
+        if(!seen[k]){ hit.grades.push(g); seen[k] = 1; }
+      });
+      if(!hit.group) hit.group = 'school';
+    } else {
+      const copy = Object.assign({}, s);
+      if(!copy.color) copy.color = PALETTE[colorIdx % PALETTE.length];
+      colorIdx++;
+      out.push(copy);
+      byName[key] = copy;
+    }
+  });
+  return out;
+}
+
+function buildOutput(){
+  const data = blankData();
+  let base = null;
+
+  const raw = mergeEl.value.trim();
+  if(raw){
+    try{
+      const parsed = JSON.parse(raw);
+      base = parsed && parsed.data && parsed.data.subjects ? parsed.data
+           : (parsed && parsed.subjects ? parsed : null);
+    }catch(e){
+      base = null;
+    }
+  }
+
+  if(base){
+    data.tasks    = Array.isArray(base.tasks) ? base.tasks : [];
+    data.schedule = Array.isArray(base.schedule) ? base.schedule : data.schedule;
+    data.events   = Array.isArray(base.events) ? base.events : [];
+    data.chat     = Array.isArray(base.chat) ? base.chat : [];
+    data.profile  = base.profile || data.profile;
+    data.flags    = base.flags || data.flags;
+    data.lang     = base.lang || data.lang;
+    data.dark     = base.dark !== false;
+    data.view     = base.view || data.view;
+  }
+
+  data.subjects = mergeSubjects(base ? base.subjects : [], parsedSubjects);
+
+  return { app: 'schoolDiary', version: 1, exportedAt: new Date().toISOString(), data: data };
+}
+
+/* ================== UI ================== */
+function setStatus(msg, kind){
+  statusEl.textContent = msg || '';
+  statusEl.className = 'status' + (kind ? ' ' + kind : '');
+}
+
+function renderPreview(){
+  if(!parsedSubjects.length){
+    previewEl.innerHTML = '<div class="empty">Няма разчетени предмети</div>';
+    return;
+  }
+  previewEl.innerHTML = parsedSubjects.map(function(s){
+    const chips = s.grades.map(function(g){
+      return '<span class="g g' + g.g + '">' + g.g + '</span>';
+    }).join('');
+    const n = s.grades.length;
+    return '<div class="srow">' +
+      '<span class="dot" style="background:' + s.color + '"></span>' +
+      '<div style="flex:1;min-width:0">' +
+        '<div class="sname">' + escapeHtml(s.name) + '</div>' +
+        '<div class="schips">' + chips + '</div>' +
+      '</div>' +
+      '<span class="gcount">' + n + (n === 1 ? ' оценка' : ' оценки') + '</span>' +
+    '</div>';
+  }).join('');
+}
+
+function escapeHtml(s){
+  return String(s == null ? '' : s).replace(/[&<>"']/g, function(c){
+    return { '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c];
+  });
+}
+
+function refresh(){
+  const html = srcEl.value;
+  const rows = html.trim() ? collectRows(html) : [];
+
+  parsedSubjects = rows.length ? parseHtml(html) : [];
+
+  const totalGrades = parsedSubjects.reduce(function(a, s){ return a + s.grades.length; }, 0);
+
+  if(html.trim()){
+    srcInfo.textContent = rows.length
+      ? rows.length + ' реда · ' + parsedSubjects.length + ' предмета · ' + totalGrades + ' оценки'
+      : 'не са намерени редове с оценки';
+  } else {
+    srcInfo.textContent = 'няма данни';
+  }
+
+  renderPreview();
+
+  const has = parsedSubjects.length > 0;
+  dlBtn.disabled = !has;
+  copyBtn.disabled = !has;
+  saveBtn.disabled = !has;
+
+  if(has){
+    const out = buildOutput();
+    outEl.value = JSON.stringify(out, null, 2);
+    setStatus(parsedSubjects.length + ' предмета са готови за износ', 'ok');
+  } else {
+    outEl.value = '';
+    setStatus(html.trim() ? 'Не са намерени оценки в този HTML' : '', html.trim() ? 'warn' : '');
+  }
+}
+
+/* ================== ACTIONS ================== */
+function download(){
+  const json = outEl.value;
+  if(!json) return;
+  const stamp = new Date().toISOString().slice(0, 10);
+  try{
+    const blob = new Blob([json], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'school-diary-' + stamp + '.json';
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(function(){ URL.revokeObjectURL(url); }, 1000);
+    setStatus('Файлът е изтеглен', 'ok');
+  }catch(e){
+    setStatus('Изтеглянето не е възможно — използвай „Копирай“', 'err');
+  }
+}
+
+function copyOut(){
+  const json = outEl.value;
+  if(!json) return;
+  const done = function(){ setStatus('Копирано в клипборда', 'ok'); };
+  const fallback = function(){
+    outEl.removeAttribute('readonly');
+    outEl.select();
+    try{ document.execCommand('copy'); done(); }catch(e){ setStatus('Копирането не е възможно', 'err'); }
+    outEl.setAttribute('readonly', '');
+    window.getSelection().removeAllRanges();
+  };
+  if(navigator.clipboard && navigator.clipboard.writeText){
+    navigator.clipboard.writeText(json).then(done, fallback);
+  } else {
+    fallback();
+  }
+}
+
+function saveIntoApp(){
+  let base = null;
+  try{
+    const raw = localStorage.getItem(APP_KEY);
+    if(raw) base = JSON.parse(raw);
+  }catch(e){ base = null; }
+
+  const data = (base && Array.isArray(base.subjects)) ? base : blankData();
+  data.subjects = mergeSubjects(data.subjects || [], parsedSubjects);
+
+  try{
+    localStorage.setItem(APP_KEY, JSON.stringify(data));
+    setStatus('Записано в ' + APP_KEY + ' — презареди index.html', 'ok');
+  }catch(e){
+    setStatus('localStorage не е достъпен — изтегли файла вместо това', 'err');
+  }
+}
+
+/* ================== EVENTS ================== */
+srcEl.addEventListener('input', refresh);
+mergeEl.addEventListener('input', refresh);
+optSkipEmpty.addEventListener('change', refresh);
+optTerm.addEventListener('change', refresh);
+optAnnual.addEventListener('change', refresh);
+
+document.getElementById('clearBtn').addEventListener('click', function(){
+  srcEl.value = '';
+  refresh();
+  srcEl.focus();
+});
+
+document.getElementById('file').addEventListener('change', function(e){
+  const f = e.target.files && e.target.files[0];
+  if(!f) return;
+  const reader = new FileReader();
+  reader.onload = function(){
+    srcEl.value = String(reader.result || '');
+    refresh();
+    setStatus('Зареден файл: ' + f.name, 'ok');
+  };
+  reader.onerror = function(){ setStatus('Файлът не може да бъде прочетен', 'err'); };
+  reader.readAsText(f, 'utf-8');
+});
+
+dlBtn.addEventListener('click', download);
+copyBtn.addEventListener('click', copyOut);
+saveBtn.addEventListener('click', saveIntoApp);
+
+/* ================== INIT ================== */
+refresh();
+</script>
+</body>
+</html>
