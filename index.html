@@ -3109,7 +3109,10 @@ function renderGrades(){
     }).join('') : '<div class="empty">' + esc(dict.empty_grades) + '</div>';
   }
   const all = [];
-  state.subjects.forEach(s => s.grades.forEach(g => all.push(g)));
+  state.subjects.forEach(s => (s.grades || []).forEach(g => {
+    const v = (g && typeof g === 'object') ? Number(g.g) : Number(g);
+    if(!isNaN(v) && v > 0) all.push(v);
+  }));
   const avg = all.length ? all.reduce((a, b) => a + b, 0) / all.length : 0;
   const val = document.querySelector('#view-grades .summary-value');
   const badge = document.querySelector('#view-grades .summary-badge');
