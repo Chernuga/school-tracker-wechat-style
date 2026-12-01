@@ -862,6 +862,13 @@
             </div>
             <button class="ghost-btn" id="exportBtn" data-i18n="act_export_btn">Изнеси</button>
           </div>
+          <div class="set-row" id="importRow">
+            <div class="set-text">
+              <div class="set-title" data-i18n="act_import">Внеси данни</div>
+              <div class="set-sub" data-i18n="act_import_sub">Зареди JSON файл</div>
+            </div>
+            <button class="ghost-btn" id="importBtn" data-i18n="act_import_btn">Внеси</button>
+          </div>
         </div>
       </div>
 
@@ -909,6 +916,11 @@ const I18N = {
     act_export:'Изнеси данните', act_export_sub:'Изтегли всичко като JSON файл', act_export_btn:'Изнеси',
     act_export_json:'Изнеси като JSON', toast_exported:'Данните са изнесени',
     set_data:'Данни',
+    act_import:'Внеси данни', act_import_sub:'Зареди JSON файл', act_import_btn:'Внеси',
+    act_import_json:'Внеси от JSON', import_mode:'Внеси данни',
+    import_merge:'Добави към текущите', import_replace:'Замени всичко',
+    toast_imported:'Данните са внесени', toast_import_failed:'Невалиден файл',
+    toast_import_empty:'Файлът не съдържа данни',
     act_new_lesson:'Нов час', act_new_event:'Ново събитие', act_new_task:'Нова задача',
     new_task:'Нова задача', new_event:'Ново събитие', new_grade:'Нова оценка', new_subject:'Нов предмет', new_lesson:'Нов час',
     f_title:'Заглавие', f_title_ph:'Напр. Домашно по математика', f_subject:'Предмет', f_group:'Тип',
@@ -972,6 +984,11 @@ const I18N = {
     act_export:'Export data', act_export_sub:'Download everything as a JSON file', act_export_btn:'Export',
     act_export_json:'Export as JSON', toast_exported:'Data exported',
     set_data:'Data',
+    act_import:'Import data', act_import_sub:'Load a JSON file', act_import_btn:'Import',
+    act_import_json:'Import from JSON', import_mode:'Import data',
+    import_merge:'Add to current data', import_replace:'Replace everything',
+    toast_imported:'Data imported', toast_import_failed:'Invalid file',
+    toast_import_empty:'The file contains no data',
     act_new_lesson:'New lesson', act_new_event:'New event', act_new_task:'New task',
     new_task:'New task', new_event:'New event', new_grade:'New grade', new_subject:'New subject', new_lesson:'New lesson',
     f_title:'Title', f_title_ph:'e.g. Math homework', f_subject:'Subject', f_group:'Type',
@@ -1035,6 +1052,11 @@ const I18N = {
     act_export:'导出数据', act_export_sub:'将所有数据下载为 JSON 文件', act_export_btn:'导出',
     act_export_json:'导出为 JSON', toast_exported:'数据已导出',
     set_data:'数据',
+    act_import:'导入数据', act_import_sub:'加载 JSON 文件', act_import_btn:'导入',
+    act_import_json:'从 JSON 导入', import_mode:'导入数据',
+    import_merge:'添加到现有数据', import_replace:'替换全部',
+    toast_imported:'数据已导入', toast_import_failed:'文件无效',
+    toast_import_empty:'文件不包含数据',
     act_new_lesson:'添加课程', act_new_event:'新建事件', act_new_task:'新建任务',
     new_task:'新建任务', new_event:'新建事件', new_grade:'新成绩', new_subject:'新科目', new_lesson:'新课程',
     f_title:'标题', f_title_ph:'例如：数学作业', f_subject:'科目', f_group:'类型',
@@ -1247,6 +1269,7 @@ function toast(msg){
 document.getElementById('accountBtn').addEventListener('click', () => { if(!suppressed()) openAccountMenu(); });
 document.getElementById('editProfile').addEventListener('click', () => { if(!suppressed()) openProfileForm(); });
 document.getElementById('exportBtn').addEventListener('click', () => { if(!suppressed()) exportData(); });
+document.getElementById('importBtn').addEventListener('click', () => { if(!suppressed()) openImportMenu(); });
 
 /* ================== THEME ================== */
 function applyTheme(){
@@ -1269,6 +1292,14 @@ document.querySelectorAll('.switch:not(#themeSwitch)').forEach((sw, i) => {
     if(flag){ state.flags[flag] = sw.classList.contains('on'); save(); }
   });
 });
+
+/* push state.flags into the visible switches (used after an import) */
+function syncFlags(){
+  document.querySelectorAll('.switch:not(#themeSwitch)').forEach((sw, i) => {
+    const flag = flagOrder[i];
+    if(flag) sw.classList.toggle('on', !!(state.flags && state.flags[flag]));
+  });
+}
 
 /* ================== TASKS ================== */
 let currentFilter = 'all';
@@ -2255,6 +2286,7 @@ function applyLang(lang){
   buildSchedule();
   renderChat();
   applyProfile();
+  syncFlags();
 }
 document.querySelectorAll('#langSeg button').forEach(b => {
   b.addEventListener('click', () => applyLang(b.dataset.lang));
@@ -2396,6 +2428,9 @@ function openCtx(x, y, items, title){
     b.addEventListener('click', (e) => {
       e.stopPropagation();
       closeCtx();
+      /* `immediate` runs inside the user gesture, which is required for
+         opening a file picker on Safari and stricter mobile browsers. */
+      if(it.immediate){ if(it.action) it.action(); return; }
       setTimeout(() => { if(it.action) it.action(); }, 30);
     });
     menu.appendChild(b);
@@ -3145,6 +3180,201 @@ function openExportMenu(x, y){
   ]);
 }
 
+/* ================== IMPORT ================== */
+/* Accepts a raw export ({app, version, data:{…}}) or a bare state object.
+   Returns a normalised state, or null when the file isn't ours at all. */
+function normalizeImported(raw){
+  let data = raw;
+  if(data && data.data && typeof data.data === 'object') data = data.data;
+  if(!data || typeof data !== 'object') return null;
+  if(!Array.isArray(data.subjects) && !Array.isArray(data.tasks) && !Array.isArray(data.events)) return null;
+
+  const flags = Object.assign({ tasks: true, classes: true, sound: false, sync: true }, data.flags || {});
+  const profile = {
+    name: (data.profile && data.profile.name) || '',
+    cls: (data.profile && data.profile.cls) || ''
+  };
+
+  const subjects = (Array.isArray(data.subjects) ? data.subjects : []).map(function(s){
+    const out = Object.assign({}, s);
+    out.id = out.id || uid('s');
+    if(!out.group) out.group = 'school';
+    if(!out.color) out.color = '#0f9d58';
+    out.grades = (Array.isArray(out.grades) ? out.grades : []).map(function(x){
+      if(x && typeof x === 'object') return { g: Number(x.g) || 0, date: x.date || '' };
+      return { g: Number(x) || 0, date: '' };
+    });
+    return out;
+  });
+
+  const tasks = (Array.isArray(data.tasks) ? data.tasks : []).map(function(t){
+    const out = Object.assign({}, t);
+    out.id = out.id || uid('t');
+    if(!out.date) out.date = isoLocal(new Date());
+    if(out.time === undefined) out.time = '';
+    if(!out.type) out.type = 'homework';
+    out.done = !!out.done;
+    out.checked = (out.checked === undefined) ? out.done : !!out.checked;
+    delete out.when; delete out.due; delete out.dueKey; delete out.soon;
+    return out;
+  });
+
+  const events = (Array.isArray(data.events) ? data.events : []).map(function(e){
+    const out = Object.assign({}, e);
+    out.id = out.id || uid('e');
+    if(!out.date) out.date = isoLocal(new Date());
+    return out;
+  });
+
+  let schedule = [];
+  if(Array.isArray(data.schedule)){
+    schedule = data.schedule.slice(0, 7).map(function(d){ return Array.isArray(d) ? d : []; });
+  }
+  while(schedule.length < 7) schedule.push([]);
+
+  const chat = (Array.isArray(data.chat) ? data.chat : []).filter(function(m){ return m && (m.key || m.text); });
+  const lang = (data.lang === 'bg' || data.lang === 'en' || data.lang === 'zh') ? data.lang : currentLang;
+  const view = ['tasks','schedule','subjects','calendar','grades','ai','settings'].indexOf(data.view) >= 0 ? data.view : 'tasks';
+
+  return {
+    lang: lang,
+    dark: data.dark !== false,
+    view: view,
+    flags: flags,
+    profile: profile,
+    tasks: tasks,
+    subjects: subjects,
+    schedule: schedule,
+    events: events,
+    chat: chat
+  };
+}
+
+/* Merge: subjects by name (grades deduplicated), tasks/events by id,
+   lessons by day+subject+start+end, chat appended. */
+function mergeInto(base, inc){
+  const out = JSON.parse(JSON.stringify({
+    lang: (base && base.lang) || 'en',
+    dark: !(base && base.dark === false),
+    view: (base && base.view) || 'tasks',
+    flags: (base && base.flags) || {},
+    profile: (base && base.profile) || {},
+    tasks: (base && base.tasks) || [],
+    subjects: (base && base.subjects) || [],
+    schedule: (base && base.schedule) || [],
+    events: (base && base.events) || [],
+    chat: (base && base.chat) || []
+  }));
+  while(out.schedule.length < 7) out.schedule.push([]);
+
+  const nm = function(s){ return String(s || '').trim().toLowerCase(); };
+  const byName = {};
+  out.subjects.forEach(function(s){ byName[nm(s.name)] = s; });
+
+  inc.subjects.forEach(function(s){
+    const k = nm(s.name);
+    const hit = byName[k];
+    if(!hit){
+      out.subjects.push(s);
+      byName[k] = s;
+      return;
+    }
+    if(!hit.group && s.group) hit.group = s.group;
+    const seen = {};
+    (hit.grades || []).forEach(function(g){ seen[g.g + '|' + (g.date || '')] = 1; });
+    (s.grades || []).forEach(function(g){
+      const gk = g.g + '|' + (g.date || '');
+      if(!seen[gk]){ hit.grades.push(g); seen[gk] = 1; }
+    });
+  });
+
+  const tIds = {};
+  out.tasks.forEach(function(t){ tIds[t.id] = 1; });
+  inc.tasks.forEach(function(t){ if(!tIds[t.id]){ out.tasks.push(t); tIds[t.id] = 1; } });
+
+  const eIds = {};
+  out.events.forEach(function(e){ eIds[e.id] = 1; });
+  inc.events.forEach(function(e){ if(!eIds[e.id]){ out.events.push(e); eIds[e.id] = 1; } });
+
+  for(let i = 0; i < 7; i++){
+    const cur = out.schedule[i] || (out.schedule[i] = []);
+    const seen = {};
+    cur.forEach(function(l){ seen[(l.subj || '') + '|' + l.s + '|' + l.e] = 1; });
+    (inc.schedule[i] || []).forEach(function(l){
+      const k = (l.subj || '') + '|' + l.s + '|' + l.e;
+      if(!seen[k]){ cur.push(l); seen[k] = 1; }
+    });
+  }
+
+  out.chat = out.chat.concat(inc.chat || []);
+  if(!out.profile.name && inc.profile.name) out.profile.name = inc.profile.name;
+  if(!out.profile.cls && inc.profile.cls) out.profile.cls = inc.profile.cls;
+
+  return out;
+}
+
+function applyImported(raw, mode){
+  const dict = I18N[currentLang];
+  const clean = normalizeImported(raw);
+  if(!clean){ toast(dict.toast_import_failed); return; }
+  if(!clean.subjects.length && !clean.tasks.length && !clean.events.length){
+    toast(dict.toast_import_empty);
+    return;
+  }
+
+  state = (mode === 'merge') ? mergeInto(state, clean) : clean;
+  save();
+
+  currentLang = state.lang || currentLang;
+  dark = state.dark !== false;
+  applyTheme();
+  applyLang(currentLang);            /* re-renders every view, saves, syncs switches */
+  setView(state.view || 'tasks');
+  toast(dict.toast_imported);
+}
+
+/* Opens a file picker and hands the parsed JSON to the callback. */
+function readJsonFile(cb){
+  const dict = I18N[currentLang];
+  const inp = document.createElement('input');
+  inp.type = 'file';
+  inp.accept = '.json,application/json,text/plain';
+  inp.style.position = 'fixed';
+  inp.style.left = '-9999px';
+  inp.style.top = '0';
+  document.body.appendChild(inp);
+
+  inp.addEventListener('change', function(){
+    const f = inp.files && inp.files[0];
+    if(!f){ inp.remove(); return; }
+    const reader = new FileReader();
+    reader.onload = function(){
+      const text = String(reader.result || '');
+      inp.remove();
+      let obj = null;
+      try{ obj = JSON.parse(text); }
+      catch(e){ toast(dict.toast_import_failed); return; }
+      cb(obj, text, f);
+    };
+    reader.onerror = function(){ inp.remove(); toast(dict.toast_import_failed); };
+    reader.readAsText(f, 'utf-8');
+  });
+
+  inp.click();
+}
+
+function openImportMenu(x, y){
+  const dict = I18N[currentLang];
+  const px = (x == null) ? Math.max(12, window.innerWidth - 250) : x;
+  const py = (y == null) ? Math.max(12, 80) : y;
+  openCtx(px, py, [
+    { icon: ICON.plus, label: dict.import_merge, immediate: true,
+      action: function(){ readJsonFile(function(obj){ applyImported(obj, 'merge'); }); } },
+    { icon: ICON.trash, label: dict.import_replace, danger: true, immediate: true,
+      action: function(){ readJsonFile(function(obj){ applyImported(obj, 'replace'); }); } }
+  ], dict.import_mode);
+}
+
 function openProfileForm(){
   const dict = I18N[currentLang];
   openModal({
@@ -3278,6 +3508,7 @@ function openViewActions(x, y){
     }
   } else if(currentView === 'settings'){
     items.push({ icon: ICON.copy, label: dict.act_export_json, action: () => exportData() });
+    items.push({ icon: ICON.plus, label: dict.act_import_json, immediate: true, action: () => openImportMenu(x, y) });
   }
   if(!items.length) return;
   openCtx(x, y, items, dict['nav_' + currentView]);
